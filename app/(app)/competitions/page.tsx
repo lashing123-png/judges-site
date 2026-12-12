@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/authz';
 import { competitionPassed } from '@/lib/utils';
 import DateText from '@/components/DateText';
+import RowCount from '@/components/RowCount';
 import SubmitCheckbox from '@/components/SubmitCheckbox';
 
 type SP = { q?: string; loc?: string; sort?: string; dir?: string; past?: string };
@@ -15,14 +16,18 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
   // ברירת מחדל: רק תחרויות מהיום והלאה (שעון ישראל; תחרות של כמה ימים מוצגת עד היום האחרון שלה). past=1 מציג גם עבר
   const showPast = searchParams.past === '1';
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) + 'T00:00:00Z');
-  const comps = await prisma.competition.findMany({
-    where: {
-      name: { contains: searchParams.q ?? '', mode: 'insensitive' },
-      location: { contains: searchParams.loc ?? '', mode: 'insensitive' },
-      ...(showPast ? {} : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }),
-    },
-    orderBy: { [sort]: dir },
-  });
+  const period = showPast ? {} : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] };
+  const [comps, total] = await Promise.all([
+    prisma.competition.findMany({
+      where: {
+        name: { contains: searchParams.q ?? '', mode: 'insensitive' },
+        location: { contains: searchParams.loc ?? '', mode: 'insensitive' },
+        ...period,
+      },
+      orderBy: { [sort]: dir },
+    }),
+    prisma.competition.count({ where: period }),
+  ]);
   const mine = new Set((await prisma.registration.findMany({ where: { judgeId: user.id }, select: { competitionId: true } })).map((r) => r.competitionId));
 
   const sortHref = (k: string) => {
@@ -45,6 +50,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
         {searchParams.dir && <input type="hidden" name="dir" value={dir} />}
         <button className="jud-btn-ghost" type="submit">סינון</button>
         <SubmitCheckbox name="past" checked={showPast} label="הצגת תחרויות עבר" />
+        <RowCount shown={comps.length} total={total} />
       </form>
       <div className="tblwrap">
         <table className="jud-table">

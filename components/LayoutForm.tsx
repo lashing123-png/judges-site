@@ -7,6 +7,7 @@ import { saveLayout } from '@/actions/admin';
 import { ROLE_OPTIONS } from '@/lib/constants';
 import { defaultPositions, laneTimers, validatePositions, type Position } from '@/lib/poolLayout';
 import { SortTh, matchesSearch, useTableSort } from './tableSort';
+import RowCount from './RowCount';
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -92,7 +93,7 @@ export default function LayoutForm({ initial }: { initial: { id?: string; name: 
             placeholder="חיפוש לפי שם עמדה או תפקיד"
             aria-label="חיפוש עמדות"
           />
-          {q && <span className="small muted">{shown.length} מתוך {positions.length}</span>}
+          <RowCount shown={shown.length} total={positions.length} />
         </div>
         <div className="tblwrap" style={{ maxHeight: 380, overflow: 'auto' }}>
           <table className="jud-table">

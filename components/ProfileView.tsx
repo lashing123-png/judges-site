@@ -3,6 +3,7 @@ import Form from './Form';
 import { updateProfile, changePassword } from '@/actions/profile';
 import { fullName, seasonOf, sessionsOf } from '@/lib/utils';
 import DateText from './DateText';
+import RowCount from './RowCount';
 import InternationalCompsField from './InternationalCompsField';
 import { parseInternationalComps } from '@/lib/internationalComps';
 import { EXPERIENCE_ROLES, parseExperienceRoles } from '@/lib/constants';
@@ -120,7 +121,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
               {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
             </select>
           </div>
-          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><a href={basePath} className="small">ניקוי</a></div>
+          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><a href={basePath} className="small">ניקוי</a><RowCount shown={shown.length} total={rows.length} /></div>
         </form>
         {rows.length === 0 ? (
           <div className="muted">טרם שובצ/ה לתפקיד באף תחרות.</div>

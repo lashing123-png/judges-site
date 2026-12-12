@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Form from './Form';
 import { resetPassword, setAdmin, setStatus } from '@/actions/admin';
 import { SortTh, matchesSearch, useTableSort } from './tableSort';
+import RowCount from './RowCount';
 
 export type JudgeRow = {
   id: string;
@@ -51,7 +52,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
           placeholder="חיפוש לפי שם, מייל, אגודה או טלפון"
           aria-label="חיפוש שופטים"
         />
-        <span className="small muted">{q ? `${shown.length} מתוך ${users.length}` : `${users.length} שופטים`}</span>
+        <RowCount shown={shown.length} total={users.length} />
       </div>
       <div className="tblwrap">
         <table className="jud-table">

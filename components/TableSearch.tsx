@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { matchesSearch } from './tableSort';
+import RowCount from './RowCount';
 
 // תיבת חיפוש לטבלאות שמרונדרות בשרת: מסתירה שורות <tr data-search="..."> שלא תואמות,
 // בכל האלמנטים שתואמים ל-scope (selector). כך לא צריך להפוך את הטבלה עצמה לרכיב לקוח.
@@ -18,8 +19,7 @@ export default function TableSearch({ scope, placeholder = 'חיפוש שופט/
         total++;
         if (ok) shown++;
       });
-      const next = q.trim() ? { shown, total } : null;
-      setCount((c) => (c?.shown === next?.shown && c?.total === next?.total ? c : next));
+      setCount((c) => (c?.shown === shown && c?.total === total ? c : { shown, total }));
     };
     apply();
     // אחרי רענון מהשרת (שיבוץ, סימון נוכחות) השורות מתחלפות: מחילים שוב
@@ -40,7 +40,7 @@ export default function TableSearch({ scope, placeholder = 'חיפוש שופט/
         placeholder={placeholder}
         aria-label={label}
       />
-      {count && <span className="small muted">{count.shown === 0 ? 'לא נמצאו שופטים' : `${count.shown} מתוך ${count.total}`}</span>}
+      {count && <RowCount {...count} />}
     </div>
   );
 }
