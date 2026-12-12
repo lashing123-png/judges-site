@@ -3,14 +3,14 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, regCovers, sessionsOf, sortByName } from '@/lib/utils';
+import { compareNames, fullName, fmtDateTime, iso, mapSessionsOf, regCovers, sessionsOf, sortByName } from '@/lib/utils';
 import { parseExperienceRoles } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
 import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
-import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, toggleNoShow } from '@/actions/head';
+import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleNoShow } from '@/actions/head';
 
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -23,11 +23,12 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
 
   const layout = await layoutForCompetition(comp.poolLayoutId);
   const sessions = sessionsOf(comp.sessions);
-  const [regs, assigns, notes, candidates] = await Promise.all([
+  const [regs, assigns, notes, candidates, layouts] = await Promise.all([
     prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.assignment.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.note.findMany({ where: { competitionId: comp.id }, include: { author: true }, orderBy: { createdAt: 'desc' } }),
     prisma.user.findMany({ where: { status: 'ACTIVE' } }).then(sortByName),
+    prisma.poolLayout.findMany({ select: { id: true, name: true, laneCount: true }, orderBy: { laneCount: 'asc' } }),
   ]);
   const regIds = new Set(regs.map((r) => r.judgeId));
 
@@ -56,14 +57,14 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   for (const a of pastAssigns) bump(a.judgeId, a.role, 1, a.competition.date);
   const byName = (a: (typeof regs)[number], b: (typeof regs)[number]) => compareNames(a.judge, b.judge);
 
-  // טבלת נוכחות: לכל הצגה (עם עמודת שיבוץ במפה), או לכל התחרות כשאין הצגות (sessAssigns = null)
-  const attendance = (list: typeof regs, sessAssigns: typeof assigns | null) => (
+  // טבלת נוכחות לכל הצגה, עם עמודת שיבוץ במפה
+  const attendance = (list: typeof regs, sessAssigns: typeof assigns) => (
     <div className="tblwrap" data-attendance>
       <table className="jud-table">
-        <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th>{sessAssigns && <th>שיבוץ במפה</th>}<th>נוכחות</th></tr></thead>
+        <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ במפה</th><th>נוכחות</th></tr></thead>
         <tbody>
           {list.map((r) => {
-            const a = sessAssigns?.find((x) => x.judgeId === r.judgeId);
+            const a = sessAssigns.find((x) => x.judgeId === r.judgeId);
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
@@ -71,7 +72,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </td>
                 <td className="jud-mono">{r.judge.phone}</td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">נדרשת</span> : '—'}</td>
-                {sessAssigns && <td className="small">{a ? a.positionLabel : '— טרם שובץ במפה —'}</td>}
+                <td className="small">{a ? a.positionLabel : '— טרם שובץ במפה —'}</td>
                 <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>
@@ -101,6 +102,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             <div className="muted small"><DateText date={comp.date} end={comp.endDate} /> · {comp.location}</div>
           </div>
           <div className="row" style={{ gap: 8 }}>
+            <a href="#maps" className="jud-btn-primary" style={{ textDecoration: 'none' }}>למפת הבריכה ↓</a>
             <a href={`/api/export/head-report/${comp.id}`} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>הורדת הדוח (Excel)</a>
             <Link href="/head" className="jud-btn-ghost">החלפת תחרות</Link>
           </div>
@@ -156,17 +158,22 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         </div>
       )}
 
-      {sessions.length === 0 && (
-        <div className="card">
-          <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>שופטים רשומים לתחרות ({regs.length})</h3>
-          <p className="small muted" style={{ marginBottom: 12 }}>
-            לתחרות זו עדיין לא הוגדרו הצגות, ולכן אין מפת שיבוץ. מנהל/ת המערכת יכול/ה להוסיף הצגות בלשונית &quot;ניהול&quot;, והרשומים לכל התחרות יופיעו בכל הצגה.
-          </p>
-          {regs.length === 0 ? <div className="muted">אין עדיין שופטים רשומים.</div> : attendance([...regs].sort(byName), null)}
-        </div>
-      )}
+      <div className="card" id="maps" style={{ scrollMarginTop: 16 }}>
+        <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>מפת הבריכה</h3>
+        <p className="small muted" style={{ marginBottom: 12 }}>
+          בחרו את המפה לפי מספר המסלולים בבריכה. {sessions.length > 0 ? 'המפה תוצג לכל הצגה בנפרד' : 'התחרות לא חולקה להצגות, ולכן יש מפה אחת לכל התחרות'}, וממלאים אותה בלחיצה על עמדה.
+        </p>
+        {layouts.length > 0 && (
+          <Form action={setCompetitionLayout} submit="בחירת מפה" submitClass="jud-btn-ghost" className="row end">
+            <input type="hidden" name="competitionId" value={comp.id} />
+            <select key={layout?.id} className="jud-input" style={{ width: 'auto' }} name="poolLayoutId" defaultValue={layout?.id} aria-label="מפת בריכה">
+              {layouts.map((l) => (<option key={l.id} value={l.id}>{l.name}</option>))}
+            </select>
+          </Form>
+        )}
+      </div>
 
-      {sessions.map((s) => {
+      {mapSessionsOf(comp.sessions).map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
         const assigned: Record<string, { initials: string; name: string; judgeId: string; role: string }> = {};
@@ -199,8 +206,8 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </Form>
               </div>
             )}
-            <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>נוכחות בהצגה זו</h4>
-            {inSession.length === 0 ? <div className="muted">אין שופטים רשומים להצגה זו.</div> : attendance(inSession, sessAssigns)}
+            <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>{sessions.length > 0 ? 'נוכחות בהצגה זו' : `שופטים רשומים לתחרות (${regs.length})`}</h4>
+            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns)}
           </div>
         );
       })}

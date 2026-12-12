@@ -5,8 +5,9 @@ import { prisma } from '@/lib/prisma';
 import { assertManage, assertUser } from '@/lib/authz';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { ROLE_OPTIONS } from '@/lib/constants';
-import { regCovers, sessionsOf } from '@/lib/utils';
+import { mapSessionsOf, regCovers, sessionsOf } from '@/lib/utils';
 import { layoutForCompetition } from '@/lib/layouts';
+import type { Position } from '@/lib/poolLayout';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const refresh = (competitionId: string) => revalidatePath(`/head/${competitionId}`);
@@ -80,6 +81,29 @@ export async function clearSessionAssignments(_p: ActionResult, fd: FormData): P
   });
 }
 
+// בחירת מפת הבריכה של התחרות (5/6/7/8/10 מסלולים). שיבוצים קיימים נשארים בעמדות המקבילות;
+// אם יש שיבוץ בעמדה שלא קיימת במפה החדשה, לא מחליפים ולא מוחקים אותו.
+export async function setCompetitionLayout(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const competitionId = str(fd, 'competitionId');
+    await assertManage(competitionId);
+    const layout = await prisma.poolLayout.findUnique({ where: { id: str(fd, 'poolLayoutId') } });
+    if (!layout) throw new UserError('מפת הבריכה לא נמצאה');
+    const labels = new Map((layout.positions as unknown as Position[]).map((p) => [p.id, p.label]));
+    const assigns = await prisma.assignment.findMany({ where: { competitionId } });
+    const lost = [...new Set(assigns.filter((a) => !labels.has(a.positionId)).map((a) => a.positionLabel))];
+    if (lost.length) throw new UserError(`במפה שנבחרה אין עמדות שכבר שובצו בהן שופטים: ${lost.join(', ')}. יש לפנות אותן ואז להחליף מפה.`);
+    await prisma.$transaction([
+      prisma.competition.update({ where: { id: competitionId }, data: { poolLayoutId: layout.id } }),
+      ...assigns
+        .filter((a) => labels.get(a.positionId) !== a.positionLabel)
+        .map((a) => prisma.assignment.update({ where: { id: a.id }, data: { positionLabel: labels.get(a.positionId)! } })),
+    ]);
+    refresh(competitionId);
+    return `המפה הוחלפה: ${layout.name}`;
+  });
+}
+
 export async function addNote(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const competitionId = str(fd, 'competitionId');
@@ -106,7 +130,7 @@ export async function assignPosition(input: {
     const me = await assertUser();
     const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
     if (!comp) throw new UserError('התחרות לא נמצאה');
-    if (!sessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
+    if (!mapSessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
     const layout = await layoutForCompetition(comp.poolLayoutId);
     const pos = layout?.positions.find((p) => p.id === positionId);
     if (!pos) throw new UserError('העמדה לא נמצאה');

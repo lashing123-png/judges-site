@@ -34,6 +34,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
         {manage && (
           <div className="row" style={{ marginTop: 14, gap: 8 }}>
             <Link href={`/head/${comp.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>ניהול שופט ראשי ›</Link>
+            <Link href={`/head/${comp.id}#maps`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>מפת בריכה ושיבוץ ›</Link>
             <a href={`/api/export/head-report/${comp.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>הורדת דוח שופט ראשי (Excel)</a>
           </div>
         )}

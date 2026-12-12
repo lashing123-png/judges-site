@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { assertAdmin } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
-import { safeUrl, newSessionId, type Session } from '@/lib/utils';
+import { safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
 import { validatePositions } from '@/lib/poolLayout';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -147,6 +147,9 @@ export async function saveCompetition(_p: ActionResult, fd: FormData): Promise<A
 
     const compId = await prisma.$transaction(async (tx) => {
       const c = id ? await tx.competition.update({ where: { id }, data }) : await tx.competition.create({ data });
+      // תחרות ששובצה במפה של "כל התחרות" וחולקה עכשיו להצגות: השיבוצים עוברים להצגה הראשונה
+      if (id && sessions.length && !(await tx.assignment.count({ where: { competitionId: id, sessionId: sessions[0].id } })))
+        await tx.assignment.updateMany({ where: { competitionId: id, sessionId: WHOLE_COMPETITION.id }, data: { sessionId: sessions[0].id } });
       await tx.competitionHeadJudge.deleteMany({ where: { competitionId: c.id } });
       if (validHeads.length)
         await tx.competitionHeadJudge.createMany({ data: validHeads.map((judgeId) => ({ competitionId: c.id, judgeId, assignedById: me.id })) });

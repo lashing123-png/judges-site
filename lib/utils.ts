@@ -15,8 +15,16 @@ export const USER_NAME_ORDER = [{ firstName: 'asc' as const }, { lastName: 'asc'
 export const sessionsOf =(j: unknown): Session[] => (Array.isArray(j) ? (j as Session[]) : []);
 export const newSessionId = () => 's_' + Math.random().toString(36).slice(2, 8);
 
+// תחרות שלא חולקה להצגות מקבלת מפת בריכה אחת לכל התחרות; השיבוצים בה נשמרים עם המזהה הזה במקום מזהה הצגה
+export const WHOLE_COMPETITION: Session = { id: 'all', label: 'כל התחרות', datetime: '' };
+export const mapSessionsOf = (j: unknown): Session[] => {
+  const s = sessionsOf(j);
+  return s.length ? s : [WHOLE_COMPETITION];
+};
+
 // הרשמה בלי הצגות מסומנות = זמינות לכל התחרות (למשל תחרות מאתר האיגוד שעוד לא חולקה להצגות)
-export const regCovers = (regSessions: string[], sessionId: string) => regSessions.length === 0 || regSessions.includes(sessionId);
+export const regCovers = (regSessions: string[], sessionId: string) =>
+  sessionId === WHOLE_COMPETITION.id || regSessions.length === 0 || regSessions.includes(sessionId);
 export const regSessionsLabel = (regSessions: string[], sessions: Session[]) =>
   regSessions.length === 0
     ? 'כל התחרות'

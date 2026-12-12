@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, mapSessionsOf, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import { fmtDate } from '@/components/DateText';
 
 // דוח שופט ראשי לתחרות: סיכום, נוכחות, שיבוצים במפה לפי הצגה, והערות. אדמין או שופט/ת ראשי/ת של התחרות בלבד.
@@ -46,7 +46,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const assignments = [...assigns]
     .sort((a, b) => (order.get(a.sessionId) ?? 99) - (order.get(b.sessionId) ?? 99) || a.positionLabel.localeCompare(b.positionLabel, 'he', { numeric: true }))
     .map((a) => ({
-      'הצגה': sessions.find((s) => s.id === a.sessionId)?.label ?? a.sessionId,
+      'הצגה': mapSessionsOf(comp.sessions).find((s) => s.id === a.sessionId)?.label ?? a.sessionId,
       'עמדה': a.positionLabel,
       'תפקיד': a.role,
       'שופט/ת': fullName(a.judge),
