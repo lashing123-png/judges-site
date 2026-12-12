@@ -187,6 +187,9 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               {/* הצגות מהאיגוד (isr-) כבר כוללות יום ושעה בשם */}
               {s.label} {s.datetime && !s.id.startsWith('isr-') && <span className="small muted jud-mono" style={{ fontWeight: 400 }}>{fmtDateTime(s.datetime)}</span>}
             </h3>
+            <h4 className="jud-heading h4" style={{ margin: '0 0 10px' }}>{sessions.length > 0 ? 'נוכחות בהצגה זו' : `שופטים רשומים לתחרות (${regs.length})`}</h4>
+            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns)}
+            <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>שיבוץ במפה</h4>
             {layout ? (
               <SessionMap competitionId={comp.id} sessionId={s.id} title={s.label} positions={layout.positions} laneCount={layout.laneCount} assigned={assigned} present={present} stats={stats} />
             ) : (
@@ -206,8 +209,6 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </Form>
               </div>
             )}
-            <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>{sessions.length > 0 ? 'נוכחות בהצגה זו' : `שופטים רשומים לתחרות (${regs.length})`}</h4>
-            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns)}
           </div>
         );
       })}
