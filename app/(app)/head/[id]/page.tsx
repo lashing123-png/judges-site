@@ -64,7 +64,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ במפה</th><th>נוכחות</th></tr></thead>
         <tbody>
           {list.map((r) => {
-            const a = sessAssigns.find((x) => x.judgeId === r.judgeId);
+            const spots = sessAssigns.filter((x) => x.judgeId === r.judgeId).map((x) => x.positionLabel);
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
@@ -72,7 +72,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </td>
                 <td className="jud-mono">{r.judge.phone}</td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">נדרשת</span> : '—'}</td>
-                <td className="small">{a ? a.positionLabel : '— טרם שובץ במפה —'}</td>
+                <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ במפה —'}</td>
                 <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>

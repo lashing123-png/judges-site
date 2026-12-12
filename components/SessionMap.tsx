@@ -45,7 +45,9 @@ export default function SessionMap(props: {
   const [role, setRole] = useState('');
   const [err, setErr] = useState('');
   const [pending, start] = useTransition();
-  const takenIds = new Set(Object.values(assigned).map((a) => a.judgeId));
+  // אותו/ה שופט/ת יכול/ה להיות משובץ/ת בכמה עמדות באותה הצגה, בלי הגבלה. מציגים רק לידיעה בכמה עמדות אחרות
+  const otherSpots = (judgeId: string) => Object.entries(assigned).filter(([pos, a]) => a.judgeId === judgeId && pos !== open?.id).length;
+  const spotsLabel = (n: number) => (n === 1 ? 'משובץ/ת בעוד עמדה' : `משובץ/ת בעוד ${n} עמדות`);
 
   function pick(p: Position) {
     const a = assigned[p.id];
@@ -100,9 +102,7 @@ export default function SessionMap(props: {
             ) : (
               <>
                 {(() => {
-                  // המלצות רק מתוך מי שעוד לא משובץ/ת בהצגה הזו (או שמשובץ/ת בעמדה הנוכחית)
-                  const free = present.filter((j) => !takenIds.has(j.id) || assigned[open.id]?.judgeId === j.id);
-                  const recs = recommend(role, free, stats).slice(0, 3);
+                  const recs = recommend(role, present, stats).slice(0, 5);
                   return (
                     <div style={{ marginBottom: 10 }}>
                       <div className="lbl">מומלצים לתפקיד {role}</div>
@@ -120,7 +120,7 @@ export default function SessionMap(props: {
                             >
                               <span>{judge === r.id ? '✓ ' : ''}{r.name}</span>
                               <span className="small muted" style={{ fontWeight: 400 }}>
-                                {[r.certified && 'הסמכה', r.count > 0 && `${r.count} פעמים בתפקיד`, r.last && `אחרון ${monthYear(r.last)}`].filter(Boolean).join(' · ')}
+                                {[r.certified && 'הסמכה', r.count > 0 && `${r.count} פעמים בתפקיד`, r.last && `אחרון ${monthYear(r.last)}`, otherSpots(r.id) > 0 && spotsLabel(otherSpots(r.id))].filter(Boolean).join(' · ')}
                               </span>
                             </button>
                           ))}
@@ -139,10 +139,10 @@ export default function SessionMap(props: {
                     extra: j.club,
                     note:
                       (stats[j.id] && isCertifiedFor(role, stats[j.id].certs) ? ' ★' : '') +
-                      (takenIds.has(j.id) && assigned[open.id]?.judgeId !== j.id ? ' (משובץ/ת כבר)' : ''),
+                      (otherSpots(j.id) > 0 ? ` (${spotsLabel(otherSpots(j.id))})` : ''),
                   }))}
                 />
-                <div className="small muted" style={{ marginTop: 4 }}>★ = הסמכה לתפקיד לפי כרטיס השופט/ת</div>
+                <div className="small muted" style={{ marginTop: 4 }}>★ = הסמכה לתפקיד לפי כרטיס השופט/ת. אפשר לשבץ את אותו שופט/ת בכמה עמדות שרוצים.</div>
               </>
             )}
             {err && <div className="msg err">{err}</div>}
