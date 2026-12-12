@@ -69,6 +69,8 @@ export const isCertifiedFor = (role: string, certs: string[]) => {
 
 // נשמר בעמודת roleExperience כטקסט, תפקיד בכל שורה.
 export const parseExperienceRoles = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+// פרופיל הרשאה "שופט/ת ראשי/ת": מי שמסומן/ת בכרטיס כשופט ראשי בדרג כלשהו (ליגה, מחוזי, ארצי, בינ"ל)
+export const hasHeadProfile = (roleExperience: string) => parseExperienceRoles(roleExperience).some((r) => HEAD.includes(r));
 export const serializeExperienceRoles = (roles: string[]) =>
   EXPERIENCE_ROLES.filter((r) => roles.includes(r)).join('\n');
 

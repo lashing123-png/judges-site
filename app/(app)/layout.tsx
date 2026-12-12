@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { requireUser, managedCompetitionIds } from '@/lib/authz';
+import { requireUser, managedCompetitionIds, managesAll } from '@/lib/authz';
 import { fullName } from '@/lib/utils';
 import Nav from '@/components/Nav';
 
@@ -11,11 +11,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: '/profile', label: 'כרטיס שופט/ת' },
     { href: '/competitions', label: 'תחרויות' },
   ];
-  if (managed.length) items.push({ href: '/head', label: 'שופטים ראשיים' });
-  if (managed.length || user.isAdmin) items.push({ href: '/reports', label: 'דו״חות' });
+  const head = managesAll(user) || managed.length > 0;
+  if (head) items.push({ href: '/head', label: 'שופטים ראשיים' });
+  if (head) items.push({ href: '/reports', label: 'דו״חות' });
   if (user.isAdmin) items.push({ href: '/admin', label: 'ניהול' });
 
-  const role = user.isAdmin ? 'מנהל/ת מערכת' : managed.length ? 'שופט/ת ראשי/ת (בתחרות משויכת)' : 'שופט/ת';
+  const role = user.isAdmin ? 'מנהל/ת מערכת' : managesAll(user) ? 'שופט/ת ראשי/ת' : managed.length ? 'שופט/ת ראשי/ת (בתחרות משויכת)' : 'שופט/ת';
 
   return (
     <>

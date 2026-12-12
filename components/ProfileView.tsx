@@ -94,6 +94,11 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
                   </label>
                 ))}
               </div>
+              {admin && (
+                <p className="small muted" style={{ marginTop: 6 }}>
+                  סימון &quot;שופט ראשי&quot; בדרג כלשהו נותן הרשאה לעמוד השופט הראשי ולדוח הרישום בכל התחרויות: שיבוץ במפה, נוכחות, מחיקת הרשמות וצפייה בטלפונים.
+                </p>
+              )}
               {legacyRoles.length > 0 && (
                 <p className="small muted" style={{ marginTop: 6 }}>ערך קודם שאינו ברשימה: {legacyRoles.join(', ')}</p>
               )}

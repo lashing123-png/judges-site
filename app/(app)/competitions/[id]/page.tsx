@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { requireUser } from '@/lib/authz';
+import { canManage, requireUser } from '@/lib/authz';
 import Form from '@/components/Form';
 import { cancelRegistration, saveRegistration } from '@/actions/competition';
 import { competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
@@ -15,7 +15,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
   if (!comp) notFound();
 
   const sessions = sessionsOf(comp.sessions);
-  const manage = user.isAdmin || comp.headJudges.some((h) => h.judgeId === user.id);
+  const manage = await canManage(user, comp.id);
   const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId: comp.id, judgeId: user.id } } });
   const passed = competitionPassed(comp.date);
 
@@ -51,7 +51,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
                 {sortByJudgeName(comp.headJudges).map((h) => (
                   <span key={h.judgeId}>
                     {fullName(h.judge)}
-                    {/* מספרי טלפון נשלחים ללקוח רק למנהל/ת ולשופט/ת הראשי/ת של התחרות הזו */}
+                    {/* מספרי טלפון נשלחים ללקוח רק למי שמנהל/ת את התחרות (canManage) */}
                     {manage && h.judge.phone && <> — <span className="jud-mono">{h.judge.phone}</span></>}
                   </span>
                 ))}

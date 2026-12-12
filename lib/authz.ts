@@ -4,11 +4,13 @@ import type { User } from '@prisma/client';
 import { authOptions } from './auth';
 import { prisma } from './prisma';
 import { UserError } from './action';
+import { hasHeadProfile } from './constants';
 
 /*
  * מודל ההרשאות (מקור האמת בשרת):
  *  - אדמין: User.isAdmin (גלובלי)
- *  - שופט/ת ראשי/ת: רק דרך טבלת CompetitionHeadJudge, ספציפי לתחרות
+ *  - פרופיל שופט/ת ראשי/ת: סימון "שופט ראשי" בדרג כלשהו בכרטיס (רק אדמין מסמן). עמוד השופט הראשי ודוח הרישום בכל התחרויות
+ *  - שופט/ת ראשי/ת בתחרות: דרך טבלת CompetitionHeadJudge, ספציפי לתחרות (גם בלי הסימון בכרטיס)
  *  - כל השאר: שופט/ת רגיל/ה
  * המשתמש/ת נטען/ת מהמסד בכל בקשה, כך שהשבתה או שינוי הרשאה נכנסים לתוקף מיד.
  */
@@ -54,8 +56,10 @@ export async function isHeadOf(userId: string, competitionId: string) {
   return !!r;
 }
 
+export const managesAll = (user: User) => user.isAdmin || hasHeadProfile(user.roleExperience);
+
 export async function canManage(user: User, competitionId: string) {
-  return user.isAdmin || (await isHeadOf(user.id, competitionId));
+  return managesAll(user) || (await isHeadOf(user.id, competitionId));
 }
 
 export async function assertManage(competitionId: string): Promise<User> {
@@ -66,7 +70,7 @@ export async function assertManage(competitionId: string): Promise<User> {
 
 // בלי תחרויות שנוקו מהרשימות (archivedAt)
 export async function managedCompetitionIds(user: User): Promise<string[]> {
-  if (user.isAdmin) return (await prisma.competition.findMany({ where: { archivedAt: null }, select: { id: true } })).map((c) => c.id);
+  if (managesAll(user)) return (await prisma.competition.findMany({ where: { archivedAt: null }, select: { id: true } })).map((c) => c.id);
   return (await prisma.competitionHeadJudge.findMany({ where: { judgeId: user.id, competition: { archivedAt: null } }, select: { competitionId: true } })).map(
     (r) => r.competitionId,
   );

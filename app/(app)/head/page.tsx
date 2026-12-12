@@ -1,18 +1,19 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { requireUser, managedCompetitionIds } from '@/lib/authz';
+import { requireUser, managedCompetitionIds, managesAll } from '@/lib/authz';
 import DateText from '@/components/DateText';
 
 export default async function HeadIndex() {
   const user = await requireUser();
   const ids = await managedCompetitionIds(user);
+  if (ids.length === 0 && managesAll(user)) return <div className="card muted">אין תחרויות להצגה.</div>;
   if (ids.length === 0)
     return (
       <div className="notice lock">
         <div>
-          <div style={{ fontWeight: 700, color: 'var(--lock)', marginBottom: 4 }}>עמוד זה מיועד למנהלי מערכת ולשופטים ראשיים בתחרות המשויכת להם</div>
-          <div className="muted" style={{ fontSize: 13.5 }}>אם אמורה להיות לך גישה, יש לפנות למנהל/ת המערכת לשיוך כשופט/ת ראשי/ת לתחרות.</div>
+          <div style={{ fontWeight: 700, color: 'var(--lock)', marginBottom: 4 }}>עמוד זה מיועד למנהלי מערכת ולשופטים ראשיים</div>
+          <div className="muted" style={{ fontSize: 13.5 }}>אם אמורה להיות לך גישה, יש לפנות למנהל/ת המערכת לסימון "שופט ראשי" בכרטיס שלך, או לשיוך כשופט/ת ראשי/ת לתחרות.</div>
         </div>
       </div>
     );
