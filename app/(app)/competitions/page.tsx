@@ -6,17 +6,27 @@ import DateText from '@/components/DateText';
 import RowCount from '@/components/RowCount';
 import SubmitCheckbox from '@/components/SubmitCheckbox';
 
-type SP = { q?: string; loc?: string; sort?: string; dir?: string; past?: string };
+type SP = { q?: string; loc?: string; sort?: string; dir?: string; past?: string; from?: string };
 
 export default async function CompetitionsPage(props: { searchParams: Promise<SP> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
-  const sort = ['name', 'date', 'location'].includes(searchParams.sort ?? '') ? (searchParams.sort as string) : 'date';
-  const dir = searchParams.dir === 'desc' ? 'desc' : 'asc';
-  // ברירת מחדל: רק תחרויות מהיום והלאה (שעון ישראל; תחרות של כמה ימים מוצגת עד היום האחרון שלה). past=1 מציג גם עבר
+  // ברירת מחדל: תחרויות מהיום והלאה, מהקרובה לרחוקה (שעון ישראל; תחרות של כמה ימים מוצגת עד היום האחרון שלה).
+  // past=1: רק תחרויות שהסתיימו, מהאחרונה אחורה
   const showPast = searchParams.past === '1';
+  // מעבר בין עתידיות לעבר מתחיל מסדר ברירת המחדל ולא ממיון שנבחר בתצוגה הקודמת
+  const switched = searchParams.from !== undefined && (searchParams.from === '1') !== showPast;
+  const sortParam = switched ? undefined : searchParams.sort;
+  const dirParam = switched ? undefined : searchParams.dir;
+  const sort = ['name', 'date', 'location'].includes(sortParam ?? '') ? (sortParam as string) : 'date';
+  const dir = dirParam === 'asc' || dirParam === 'desc' ? dirParam : showPast && sort === 'date' ? 'desc' : 'asc';
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) + 'T00:00:00Z');
-  const period = { archivedAt: null, ...(showPast ? {} : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }) };
+  const period = {
+    archivedAt: null,
+    ...(showPast
+      ? { date: { lt: today }, OR: [{ endDate: null }, { endDate: { lt: today } }] }
+      : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }),
+  };
   const [comps, total] = await Promise.all([
     prisma.competition.findMany({
       where: {
@@ -42,14 +52,15 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
 
   return (
     <div className="card">
-      <h2 className="jud-heading h2" style={{ marginBottom: 14 }}>לוח תחרויות</h2>
+      <h2 className="jud-heading h2" style={{ marginBottom: 14 }}>{showPast ? 'תחרויות עבר' : 'לוח תחרויות'}</h2>
       <form method="get" className="row" style={{ marginBottom: 16 }}>
         <input className="jud-input" style={{ flex: '1 1 220px', width: 'auto' }} name="q" defaultValue={searchParams.q ?? ''} placeholder="סינון לפי שם תחרות" />
         <input className="jud-input" style={{ flex: '1 1 220px', width: 'auto' }} name="loc" defaultValue={searchParams.loc ?? ''} placeholder="סינון לפי מיקום" />
-        {searchParams.sort && <input type="hidden" name="sort" value={sort} />}
-        {searchParams.dir && <input type="hidden" name="dir" value={dir} />}
+        {sortParam && <input type="hidden" name="sort" value={sort} />}
+        {dirParam && <input type="hidden" name="dir" value={dir} />}
+        <input type="hidden" name="from" value={showPast ? '1' : '0'} />
         <button className="jud-btn-ghost" type="submit">סינון</button>
-        <SubmitCheckbox name="past" checked={showPast} label="הצגת תחרויות עבר" />
+        <SubmitCheckbox name="past" checked={showPast} label="תחרויות עבר" />
         <RowCount shown={comps.length} total={total} />
       </form>
       <div className="tblwrap">
