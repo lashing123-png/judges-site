@@ -81,8 +81,8 @@ export default function PoolMap({
         <text className="mp-title" x={POOL.x + POOL.w / 2} y={26}>
           {title}
         </text>
-        <text className="mp-side" x={160} y={POOL.y + POOL.h / 2}>צד א׳</text>
-        <text className="mp-side" x={905} y={POOL.y + POOL.h / 2}>צד ב׳</text>
+        <text className="mp-side" x={143} y={POOL.y + POOL.h / 2}>צד זינוק</text>
+        <text className="mp-side" x={917} y={POOL.y + POOL.h / 2}>צד פניות</text>
         {positions.map((p) => {
           const a = assigned?.[p.id];
           const active = draggable && (activeId === p.id || dragId === p.id);
