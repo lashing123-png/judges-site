@@ -3,6 +3,7 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { run, UserError, type ActionResult } from '@/lib/action';
+import { DEFAULT_EXPERIENCE } from '@/lib/constants';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 
@@ -33,6 +34,7 @@ export async function registerAction(_prev: ActionResult, fd: FormData): Promise
         phone: str(fd, 'phone'),
         passwordHash: await bcrypt.hash(password, 12),
         status: 'PENDING',
+        roleExperience: DEFAULT_EXPERIENCE,
       },
     });
     return 'הבקשה נשלחה. תוכלו להתחבר לאחר שמנהל/ת המערכת יאשר את החשבון.';

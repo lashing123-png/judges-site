@@ -9,6 +9,7 @@ import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { competitionEnded, safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
 import { validatePositions } from '@/lib/poolLayout';
+import { DEFAULT_EXPERIENCE } from '@/lib/constants';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const uname = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
@@ -56,7 +57,7 @@ export async function createUser(_p: ActionResult, fd: FormData): Promise<Action
     if (await prisma.user.findUnique({ where: { email } })) throw new UserError('כתובת המייל כבר רשומה');
     const pw = tempPassword();
     await prisma.user.create({
-      data: { email, firstName, lastName, club: str(fd, 'club'), phone: str(fd, 'phone'), status: 'ACTIVE', passwordHash: await bcrypt.hash(pw, 12) },
+      data: { email, firstName, lastName, club: str(fd, 'club'), phone: str(fd, 'phone'), status: 'ACTIVE', roleExperience: DEFAULT_EXPERIENCE, passwordHash: await bcrypt.hash(pw, 12) },
     });
     await audit(me.id, 'יצירת חשבון', `${firstName} ${lastName}`);
     revalidatePath('/admin');

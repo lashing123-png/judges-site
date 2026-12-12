@@ -8,6 +8,7 @@ import { assertAdmin } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { UserError } from '@/lib/action';
 import { FIELD_LABELS, IMPORT_EXTENSIONS, IMPORT_MAX_BYTES, parseJudgeFile, type ImportRow } from '@/lib/judgeImport';
+import { DEFAULT_EXPERIENCE } from '@/lib/constants';
 
 export type ImportPreviewRow = { line: number; name: string; email: string; action: 'new' | 'update' | 'same'; fields: string[] };
 
@@ -116,6 +117,7 @@ export async function importJudges(_prev: ImportState, fd: FormData): Promise<Im
               seniorityYear: p.row.seniorityYear,
               seniorityMonth: p.row.seniorityMonth,
               status: 'ACTIVE' as const,
+              roleExperience: DEFAULT_EXPERIENCE,
               passwordHash: lockedHash,
             })),
           skipDuplicates: true,

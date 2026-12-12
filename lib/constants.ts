@@ -71,3 +71,6 @@ export const isCertifiedFor = (role: string, certs: string[]) => {
 export const parseExperienceRoles = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 export const serializeExperienceRoles = (roles: string[]) =>
   EXPERIENCE_ROLES.filter((r) => roles.includes(r)).join('\n');
+
+// כל שופט/ת חדש/ה (הרשמה, יצירה ע"י מנהל/ת או ייבוא מקובץ) מתחיל/ה עם שני התפקידים האלה
+export const DEFAULT_EXPERIENCE = serializeExperienceRoles(['מודד זמן', 'שופט פניות']);
