@@ -4,8 +4,9 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/authz';
 import Form from '@/components/Form';
 import { cancelRegistration, saveRegistration } from '@/actions/competition';
-import { competitionPassed, fullName, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import DateText from '@/components/DateText';
+import LodgingField from '@/components/LodgingField';
 
 export default async function CompetitionPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -16,7 +17,6 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
   const sessions = sessionsOf(comp.sessions);
   const manage = user.isAdmin || comp.headJudges.some((h) => h.judgeId === user.id);
   const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId: comp.id, judgeId: user.id } } });
-  const count = await prisma.registration.count({ where: { competitionId: comp.id } });
   const passed = competitionPassed(comp.date);
 
   return (
@@ -62,13 +62,10 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
       )}
 
       <div className="card">
-        <div className="row between" style={{ marginBottom: 4 }}>
-          <h3 className="jud-heading h3">רישום לתחרות</h3>
-          <span className="small muted">{count} שופטים רשומים עד כה</span>
-        </div>
+        <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>רישום לתחרות</h3>
         {reg && (
           <div className="msg ok" style={{ marginTop: 10 }}>
-            את/ה רשום/ה לתחרות זו ({regSessionsLabel(reg.sessions, sessions)}{reg.lodging ? ', עם לינה' : ''}).
+            את/ה רשום/ה לתחרות זו ({regSessionsLabel(reg.sessions, sessions)}{reg.lodging ? `, עם לינה${reg.lodgingNights.length ? ` (${lodgingLabel(reg)})` : ''}` : ''}).
           </div>
         )}
         {passed ? (
@@ -96,7 +93,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
                 </div>
               )}
               {lodgingOffered(comp) && (
-                <label className="check"><input type="checkbox" name="lodging" defaultChecked={reg?.lodging} /> יש צורך בלינה</label>
+                <LodgingField nights={lodgingNights(comp)} needed={reg?.lodging ?? false} chosen={reg?.lodgingNights ?? []} />
               )}
             </Form>
             {reg && (

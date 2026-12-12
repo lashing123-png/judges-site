@@ -31,7 +31,8 @@ export const regSessionsLabel = (regSessions: string[], sessions: Session[]) =>
     : regSessions.map((id) => sessions.find((s) => s.id === id)?.label).filter(Boolean).join(', ');
 
 // ימי התחרות: מטווח התאריכים (endDate) או מההצגות (מזהה isr-YYYYMMDD או תאריך ההצגה)
-export function competitionDays(comp: { date: Date; endDate?: Date | null; sessions: unknown }) {
+type CompDates = { date: Date; endDate?: Date | null; sessions: unknown };
+function competitionDaySet(comp: CompDates) {
   const days = new Set<string>([iso(comp.date)]);
   if (comp.endDate) days.add(iso(comp.endDate));
   for (const s of sessionsOf(comp.sessions)) {
@@ -39,12 +40,40 @@ export function competitionDays(comp: { date: Date; endDate?: Date | null; sessi
     if (m) days.add(`${m[1]}-${m[2]}-${m[3]}`);
     else if (s.datetime && /^\d{4}-\d{2}-\d{2}/.test(s.datetime)) days.add(s.datetime.slice(0, 10));
   }
-  return days.size;
+  return days;
 }
+export const competitionDays = (comp: CompDates) => competitionDaySet(comp).size;
 
 // "יש צורך בלינה" רלוונטי רק לתחרות של יומיים ומעלה בוינגייט
 export const lodgingOffered = (comp: { date: Date; endDate?: Date | null; sessions: unknown; location: string }) =>
   /וינגייט|wingate/i.test(comp.location) && competitionDays(comp) >= 2;
+
+// הלילות שאפשר לבקש בהם לינה: מהערב שלפני היום הראשון ועד הלילה שלפני היום האחרון. id = תאריך הערב
+const DAY_MS = 86_400_000;
+const WEEKDAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'שבת'];
+const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const dayName = (day: string) => {
+  const w = WEEKDAYS[new Date(day + 'T12:00:00Z').getUTCDay()];
+  return `${w === 'שבת' ? w : `יום ${w}`} ${dayMonth(day)}`;
+};
+export function lodgingNights(comp: CompDates): { id: string; label: string }[] {
+  const days = [...competitionDaySet(comp)].sort();
+  const last = Date.parse(days[days.length - 1] + 'T12:00:00Z');
+  const out: { id: string; label: string }[] = [];
+  for (let t = Date.parse(days[0] + 'T12:00:00Z') - DAY_MS; t < last; t += DAY_MS) {
+    const id = iso(new Date(t));
+    out.push({ id, label: `${dayName(id)} עד ${dayName(iso(new Date(t + DAY_MS)))}${out.length ? '' : ' (הלילה שלפני התחרות)'}` });
+  }
+  return out;
+}
+
+// לתצוגה בטבלאות ובדוחות, לפי תאריך הערב: "2 לילות: 22/12, 23/12"
+export function lodgingLabel(r: { lodging: boolean; lodgingNights: string[] }, none = 'לא') {
+  if (!r.lodging) return none;
+  const n = [...r.lodgingNights].sort();
+  if (!n.length) return 'כן';
+  return `${n.length === 1 ? 'לילה אחד' : `${n.length} לילות`}: ${n.map(dayMonth).join(', ')}`;
+}
 
 // התחרות הסתיימה: גם היום האחרון שלה כבר עבר (שעון ישראל). משמש לניקוי תחרויות שהתקיימו
 export const competitionEnded = (comp: { date: Date; endDate?: Date | null }, now = new Date()) =>

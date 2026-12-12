@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, mapSessionsOf, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, lodgingLabel, mapSessionsOf, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import { fmtDate } from '@/components/DateText';
 
 // דוח שופט ראשי לתחרות: סיכום, נוכחות, שיבוצים במפה לפי הצגה, והערות. אדמין או שופט/ת ראשי/ת של התחרות בלבד.
@@ -39,7 +39,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     'טלפון': r.judge.phone,
     'אגודה': r.judge.club,
     'הצגות': regSessionsLabel(r.sessions, sessions),
-    'לינה': r.lodging ? 'כן' : 'לא',
+    'לינה': lodgingLabel(r),
     'סטטוס': status(r),
   }));
   const order = new Map(sessions.map((s, i) => [s.id, i]));

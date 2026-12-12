@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, mapSessionsOf, regCovers, sessionsOf, sortByName } from '@/lib/utils';
+import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, mapSessionsOf, regCovers, sessionsOf, sortByName } from '@/lib/utils';
 import { parseExperienceRoles } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
@@ -71,7 +71,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                   {fullName(r.judge)} {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 <td className="jud-mono">{r.judge.phone}</td>
-                <td>{r.lodging ? <span className="jud-chip chip-ok">נדרשת</span> : '—'}</td>
+                <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
                 <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ במפה —'}</td>
                 <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>

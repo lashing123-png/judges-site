@@ -89,6 +89,7 @@ model Registration {
   judgeId       String
   sessions      String[]
   lodging       Boolean  @default(false)
+  lodgingNights String[] @default([]) // לילות הלינה: תאריך הערב (YYYY-MM-DD). ריק עם lodging=true = לא פורט
   noShow        Boolean  @default(false)
   walkIn        Boolean  @default(false)
   createdAt     DateTime @default(now())
