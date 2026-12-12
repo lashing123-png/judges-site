@@ -3,10 +3,9 @@ import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/authz';
 import { competitionPassed } from '@/lib/utils';
 import DateText from '@/components/DateText';
-import RowCount from '@/components/RowCount';
-import SubmitCheckbox from '@/components/SubmitCheckbox';
+import TableSearch from '@/components/TableSearch';
 
-type SP = { q?: string; loc?: string; sort?: string; dir?: string; past?: string; from?: string };
+type SP = { sort?: string; dir?: string; past?: string };
 
 export default async function CompetitionsPage(props: { searchParams: Promise<SP> }) {
   const searchParams = await props.searchParams;
@@ -14,12 +13,8 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
   // ברירת מחדל: תחרויות מהיום והלאה, מהקרובה לרחוקה (שעון ישראל; תחרות של כמה ימים מוצגת עד היום האחרון שלה).
   // past=1: רק תחרויות שהסתיימו, מהאחרונה אחורה
   const showPast = searchParams.past === '1';
-  // מעבר בין עתידיות לעבר מתחיל מסדר ברירת המחדל ולא ממיון שנבחר בתצוגה הקודמת
-  const switched = searchParams.from !== undefined && (searchParams.from === '1') !== showPast;
-  const sortParam = switched ? undefined : searchParams.sort;
-  const dirParam = switched ? undefined : searchParams.dir;
-  const sort = ['name', 'date', 'location'].includes(sortParam ?? '') ? (sortParam as string) : 'date';
-  const dir = dirParam === 'asc' || dirParam === 'desc' ? dirParam : showPast && sort === 'date' ? 'desc' : 'asc';
+  const sort = ['name', 'date', 'location'].includes(searchParams.sort ?? '') ? (searchParams.sort as string) : 'date';
+  const dir = searchParams.dir === 'asc' || searchParams.dir === 'desc' ? searchParams.dir : showPast && sort === 'date' ? 'desc' : 'asc';
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) + 'T00:00:00Z');
   const period = {
     archivedAt: null,
@@ -27,23 +22,11 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
       ? { date: { lt: today }, OR: [{ endDate: null }, { endDate: { lt: today } }] }
       : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }),
   };
-  const [comps, total] = await Promise.all([
-    prisma.competition.findMany({
-      where: {
-        name: { contains: searchParams.q ?? '', mode: 'insensitive' },
-        location: { contains: searchParams.loc ?? '', mode: 'insensitive' },
-        ...period,
-      },
-      orderBy: { [sort]: dir },
-    }),
-    prisma.competition.count({ where: period }),
-  ]);
+  const comps = await prisma.competition.findMany({ where: period, orderBy: { [sort]: dir } });
   const mine = new Set((await prisma.registration.findMany({ where: { judgeId: user.id }, select: { competitionId: true } })).map((r) => r.competitionId));
 
   const sortHref = (k: string) => {
     const p = new URLSearchParams();
-    if (searchParams.q) p.set('q', searchParams.q);
-    if (searchParams.loc) p.set('loc', searchParams.loc);
     if (showPast) p.set('past', '1');
     p.set('sort', k);
     p.set('dir', sort === k && dir === 'asc' ? 'desc' : 'asc');
@@ -52,18 +35,14 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
 
   return (
     <div className="card">
-      <h2 className="jud-heading h2" style={{ marginBottom: 14 }}>{showPast ? 'תחרויות עבר' : 'לוח תחרויות'}</h2>
-      <form method="get" className="row" style={{ marginBottom: 16 }}>
-        <input className="jud-input" style={{ flex: '1 1 220px', width: 'auto' }} name="q" defaultValue={searchParams.q ?? ''} placeholder="סינון לפי שם תחרות" />
-        <input className="jud-input" style={{ flex: '1 1 220px', width: 'auto' }} name="loc" defaultValue={searchParams.loc ?? ''} placeholder="סינון לפי מיקום" />
-        {sortParam && <input type="hidden" name="sort" value={sort} />}
-        {dirParam && <input type="hidden" name="dir" value={dir} />}
-        <input type="hidden" name="from" value={showPast ? '1' : '0'} />
-        <button className="jud-btn-ghost" type="submit">סינון</button>
-        <SubmitCheckbox name="past" checked={showPast} label="תחרויות עבר" />
-        <RowCount shown={comps.length} total={total} />
-      </form>
-      <div className="tblwrap">
+      <div className="row between" style={{ marginBottom: 14 }}>
+        <h2 className="jud-heading h2">{showPast ? 'תחרויות עבר' : 'לוח תחרויות'}</h2>
+        <Link href={showPast ? '/competitions' : '/competitions?past=1'} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>
+          {showPast ? 'חזרה לתחרויות הקרובות' : 'תחרויות עבר'}
+        </Link>
+      </div>
+      <TableSearch scope="[data-competitions]" placeholder="חיפוש תחרות לפי שם או מיקום" label="חיפוש תחרות" />
+      <div className="tblwrap" data-competitions>
         <table className="jud-table">
           <thead>
             <tr>
@@ -77,7 +56,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
           </thead>
           <tbody>
             {comps.map((c) => (
-              <tr key={c.id}>
+              <tr key={c.id} data-search={`${c.name} ${c.location}`}>
                 <td className="jud-mono muted">{c.number}</td>
                 <td style={{ fontWeight: 600 }}>{c.name} {mine.has(c.id) && <span className="jud-chip chip-ok">נרשמת</span>}</td>
                 <td><DateText date={c.date} end={c.endDate} /></td>
@@ -90,7 +69,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
                 </td>
               </tr>
             ))}
-            {comps.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 20 }}>אין תחרויות התואמות את הסינון</td></tr>}
+            {comps.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 20 }}>{showPast ? 'אין תחרויות עבר' : 'אין תחרויות קרובות'}</td></tr>}
           </tbody>
         </table>
       </div>
