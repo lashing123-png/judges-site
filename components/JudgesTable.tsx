@@ -16,6 +16,7 @@ export type JudgeRow = {
   phone: string;
   status: 'ACTIVE' | 'PENDING' | 'DISABLED';
   isAdmin: boolean;
+  isHead: boolean; // פרופיל שופט/ת ראשי/ת, לפי הסימון בכרטיס (hasHeadProfile)
 };
 
 const STATUS: Record<JudgeRow['status'], { label: string; cls: string }> = {
@@ -37,7 +38,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
       : k === 'email' ? u.email
       : k === 'club' ? u.club || '￿' // בלי אגודה בסוף
       : k === 'status' ? STATUS[u.status].label
-      : u.isAdmin ? 0 : 1,
+      : (u.isAdmin ? 0 : 2) + (u.isHead ? 0 : 1), // מנהלים, שופטים ראשיים, שופטים
   );
 
   return (
@@ -76,7 +77,12 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
                 <td dir="ltr" style={{ textAlign: 'right' }}>{u.email}</td>
                 <td className="small">{u.club}</td>
                 <td><span className={`jud-chip ${STATUS[u.status].cls}`}>{STATUS[u.status].label}</span></td>
-                <td>{u.isAdmin ? <span className="jud-chip chip-tint">מנהל/ת מערכת</span> : 'שופט/ת'}</td>
+                <td>
+                  <div className="row" style={{ gap: 6 }}>
+                    {u.isHead ? <span className="jud-chip chip-accent">שופט/ת ראשי/ת</span> : <span>שופט/ת</span>}
+                    {u.isAdmin && <span className="jud-chip chip-tint">מנהל/ת מערכת</span>}
+                  </div>
+                </td>
                 <td>
                   {u.id === meId ? (
                     <span className="small muted">החשבון שלך</span>

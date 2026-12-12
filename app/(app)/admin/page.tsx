@@ -5,6 +5,7 @@ import ImportJudgesForm from '@/components/ImportJudgesForm';
 import ImportHistoryForm from '@/components/ImportHistoryForm';
 import JudgesTable from '@/components/JudgesTable';
 import { approveUser, createUser, rejectUser } from '@/actions/admin';
+import { hasHeadProfile } from '@/lib/constants';
 import { fullName, sortByName } from '@/lib/utils';
 
 export default async function AdminUsers() {
@@ -54,7 +55,7 @@ export default async function AdminUsers() {
         <h2 className="jud-heading h2" style={{ marginBottom: 10 }}>שופטים וחשבונות</h2>
         <JudgesTable
           meId={me.id}
-          users={others.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, club: u.club, phone: u.phone, status: u.status, isAdmin: u.isAdmin }))}
+          users={others.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, club: u.club, phone: u.phone, status: u.status, isAdmin: u.isAdmin, isHead: hasHeadProfile(u.roleExperience) }))}
         />
       </div>
 
