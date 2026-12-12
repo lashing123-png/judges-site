@@ -3,6 +3,8 @@ import Form from './Form';
 import { updateProfile, changePassword } from '@/actions/profile';
 import { fullName, seasonOf, sessionsOf } from '@/lib/utils';
 import DateText from './DateText';
+import InternationalCompsField from './InternationalCompsField';
+import { parseInternationalComps } from '@/lib/internationalComps';
 import { EXPERIENCE_ROLES, parseExperienceRoles } from '@/lib/constants';
 import type { User } from '@prisma/client';
 
@@ -93,10 +95,8 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
                 <p className="small muted" style={{ marginTop: 6 }}>ערך קודם שאינו ברשימה: {legacyRoles.join(', ')}</p>
               )}
             </div>
-            <div className="grid2">
-              <div><label className="lbl">השתתפות בקורסים</label><textarea className="jud-input" rows={2} name="courses" defaultValue={target.courses} disabled={!admin} /></div>
-              <div><label className="lbl">השתתפות בתחרויות בינ״ל</label><textarea className="jud-input" rows={2} name="internationalComps" defaultValue={target.internationalComps} disabled={!admin} /></div>
-            </div>
+            <div style={{ marginBottom: 14 }}><label className="lbl">השתתפות בקורסים וסמינרים</label><textarea className="jud-input" rows={2} name="courses" defaultValue={target.courses} disabled={!admin} /></div>
+            <InternationalCompsField initial={parseInternationalComps(target.internationalComps)} disabled={!admin} />
           </div>
         </Form>
       </div>

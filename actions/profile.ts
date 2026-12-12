@@ -7,6 +7,7 @@ import { assertUser } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { serializeExperienceRoles } from '@/lib/constants';
+import { internationalCompsError, parseInternationalComps, serializeInternationalComps } from '@/lib/internationalComps';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const intOrNull = (v: string) => {
@@ -41,13 +42,16 @@ export async function updateProfile(_prev: ActionResult, fd: FormData): Promise<
       const fn = str(fd, 'firstName');
       const ln = str(fd, 'lastName');
       if (!fn || !ln) throw new UserError('יש להזין שם פרטי ושם משפחה');
+      const intl = parseInternationalComps(str(fd, 'internationalComps'));
+      const intlError = internationalCompsError(intl);
+      if (intlError) throw new UserError(intlError);
       Object.assign(data, {
         firstName: fn,
         lastName: ln,
         // רק ערכים מתוך הרשימה הקבועה נשמרים; כל ערך אחר נזרק.
         roleExperience: serializeExperienceRoles(fd.getAll('roleExperience').map(String)),
         courses: str(fd, 'courses'),
-        internationalComps: str(fd, 'internationalComps'),
+        internationalComps: serializeInternationalComps(intl),
       });
     }
 
