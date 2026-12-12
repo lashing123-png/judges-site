@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import FilterForm from 'next/form';
 import { prisma } from '@/lib/prisma';
 import Form from './Form';
 import { updateProfile, changePassword } from '@/actions/profile';
@@ -104,7 +106,8 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
 
       <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 12 }}>התחרויות שבהן {own ? 'השתתפתי' : 'השתתפ/ה'}</h3>
-        <form method="get" action={basePath} className="grid2" style={{ marginBottom: 16 }}>
+        {/* סינון בלי טעינת העמוד מחדש ובלי קפיצה למעלה; ה-key מעדכן את השדות גם אחרי "ניקוי" */}
+        <FilterForm key={JSON.stringify([sp.season, sp.name, sp.loc, sp.role])} action={basePath} scroll={false} className="grid2" style={{ marginBottom: 16 }}>
           <div>
             <label className="lbl">עונה</label>
             <select className="jud-input" name="season" defaultValue={sp.season ?? ''}>
@@ -121,8 +124,8 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
               {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
             </select>
           </div>
-          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><a href={basePath} className="small">ניקוי</a><RowCount shown={shown.length} total={rows.length} /></div>
-        </form>
+          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><Link href={basePath} scroll={false} className="small">ניקוי</Link><RowCount shown={shown.length} total={rows.length} /></div>
+        </FilterForm>
         {rows.length === 0 ? (
           <div className="muted">טרם שובצ/ה לתפקיד באף תחרות.</div>
         ) : shown.length === 0 ? (
