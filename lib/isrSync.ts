@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { audit } from './audit';
-import { sessionsOf, type Session } from './utils';
+import { competitionEnded, sessionsOf, type Session } from './utils';
 import {
   LOGLIG_BASE,
   buildSessions,
@@ -206,6 +206,8 @@ export async function syncIsrCompetitions(actorId: string | null = null, seasonY
     if (cur.name !== c.name) data.name = c.name;
     if (cur.date.getTime() !== c.date.getTime()) data.date = c.date;
     if ((cur.endDate?.getTime() ?? null) !== (c.endDate?.getTime() ?? null)) data.endDate = c.endDate;
+    // תחרות שנוקתה מהרשימות ונדחתה למועד עתידי חוזרת לרשימות
+    if (cur.archivedAt && !competitionEnded(c)) data.archivedAt = null;
     if (d && d.location && cur.location !== d.location) data.location = d.location;
     if (fileUrl && cur.statuteUrl !== fileUrl) data.statuteUrl = fileUrl;
 

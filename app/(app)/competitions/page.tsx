@@ -16,7 +16,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
   // ברירת מחדל: רק תחרויות מהיום והלאה (שעון ישראל; תחרות של כמה ימים מוצגת עד היום האחרון שלה). past=1 מציג גם עבר
   const showPast = searchParams.past === '1';
   const today = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) + 'T00:00:00Z');
-  const period = showPast ? {} : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] };
+  const period = { archivedAt: null, ...(showPast ? {} : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }) };
   const [comps, total] = await Promise.all([
     prisma.competition.findMany({
       where: {

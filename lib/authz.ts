@@ -64,9 +64,10 @@ export async function assertManage(competitionId: string): Promise<User> {
   return u;
 }
 
+// בלי תחרויות שנוקו מהרשימות (archivedAt)
 export async function managedCompetitionIds(user: User): Promise<string[]> {
-  if (user.isAdmin) return (await prisma.competition.findMany({ select: { id: true } })).map((c) => c.id);
-  return (await prisma.competitionHeadJudge.findMany({ where: { judgeId: user.id }, select: { competitionId: true } })).map(
+  if (user.isAdmin) return (await prisma.competition.findMany({ where: { archivedAt: null }, select: { id: true } })).map((c) => c.id);
+  return (await prisma.competitionHeadJudge.findMany({ where: { judgeId: user.id, competition: { archivedAt: null } }, select: { competitionId: true } })).map(
     (r) => r.competitionId,
   );
 }

@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { assertAdmin } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
-import { safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
+import { competitionEnded, safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
 import { validatePositions } from '@/lib/poolLayout';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -186,6 +186,34 @@ export async function deleteCompetition(_p: ActionResult, fd: FormData): Promise
     revalidatePath('/admin/competitions');
     revalidatePath('/competitions');
     return isrCompId != null ? 'התחרות נמחקה והוסתרה מהסנכרון היומי' : 'התחרות נמחקה';
+  });
+}
+
+const refreshCompetitionLists = () => ['/admin/competitions', '/competitions', '/head', '/reports'].forEach((p) => revalidatePath(p));
+
+// ניקוי תחרויות שהתקיימו: מסתיר אותן מהרשימות בלי למחוק. הרשמות, שיבוצים, הערות וספירות בדוחות נשמרים, ואפשר להחזיר
+export async function archiveEndedCompetitions(_p: ActionResult, _fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const me = await assertAdmin();
+    const ended = (await prisma.competition.findMany({ where: { archivedAt: null }, select: { id: true, date: true, endDate: true } })).filter((c) => competitionEnded(c));
+    if (!ended.length) return 'אין תחרויות שהתקיימו לניקוי';
+    const { count } = await prisma.competition.updateMany({ where: { id: { in: ended.map((c) => c.id) } }, data: { archivedAt: new Date() } });
+    await audit(me.id, 'ניקוי תחרויות שהתקיימו', `${count} תחרויות`);
+    refreshCompetitionLists();
+    return `${count} תחרויות שהתקיימו נוקו מהרשימות`;
+  });
+}
+
+// החזרה לרשימות: תחרות אחת (id), או כולן כשאין id
+export async function restoreArchivedCompetitions(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const me = await assertAdmin();
+    const id = str(fd, 'id');
+    const { count } = await prisma.competition.updateMany({ where: { archivedAt: { not: null }, ...(id ? { id } : {}) }, data: { archivedAt: null } });
+    if (!count) throw new UserError('לא נמצאו תחרויות להחזרה');
+    await audit(me.id, 'החזרת תחרויות שנוקו', `${count} תחרויות`);
+    refreshCompetitionLists();
+    return count === 1 ? 'התחרות הוחזרה לרשימות' : `${count} תחרויות הוחזרו לרשימות`;
   });
 }
 

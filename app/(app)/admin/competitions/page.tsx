@@ -4,20 +4,23 @@ import { requireAdminPage } from '@/lib/authz';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import CompetitionForm from '@/components/CompetitionForm';
-import { deleteCompetition, unhideIsrCompetition } from '@/actions/admin';
+import { archiveEndedCompetitions, deleteCompetition, restoreArchivedCompetitions, unhideIsrCompetition } from '@/actions/admin';
 import { syncIsrNow } from '@/actions/isrSync';
-import { fullName, iso, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
+import { competitionEnded, fullName, iso, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
 
 export default async function AdminCompetitions(props: { searchParams: Promise<{ edit?: string }> }) {
   const searchParams = await props.searchParams;
   await requireAdminPage();
-  const [comps, judges, layouts, lastSync, hidden] = await Promise.all([
+  const [allComps, judges, layouts, lastSync, hidden] = await Promise.all([
     prisma.competition.findMany({ orderBy: { date: 'asc' }, include: { poolLayout: true, headJudges: { include: { judge: true } } } }),
     prisma.user.findMany({ where: { status: 'ACTIVE' } }).then(sortByName),
     prisma.poolLayout.findMany({ orderBy: { name: 'asc' } }),
     prisma.auditLog.findFirst({ where: { action: 'סנכרון תחרויות מאתר האיגוד' }, orderBy: { createdAt: 'desc' } }),
     prisma.isrIgnoredCompetition.findMany({ orderBy: { date: 'asc' } }),
   ]);
+  const comps = allComps.filter((c) => !c.archivedAt);
+  const archived = allComps.filter((c) => c.archivedAt).reverse();
+  const ended = comps.filter((c) => competitionEnded(c)).length;
   const editing = searchParams.edit === 'new' ? 'new' : comps.find((c) => c.id === searchParams.edit) ?? null;
   const initial =
     editing === 'new'
@@ -42,7 +45,18 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
       <div className="card">
         <div className="row between" style={{ marginBottom: 12 }}>
           <h2 className="jud-heading h2">ניהול תחרויות</h2>
-          <Link href="/admin/competitions?edit=new" className="jud-btn-primary" style={{ textDecoration: 'none' }}>+ תחרות חדשה</Link>
+          <div className="row" style={{ gap: 8 }}>
+            {ended > 0 && (
+              <Form
+                action={archiveEndedCompetitions}
+                submit={`ניקוי תחרויות שהתקיימו (${ended})`}
+                submitClass="jud-btn-ghost"
+                confirm={`לנקות ${ended} תחרויות שהתקיימו? הן יוסתרו מכל הרשימות באתר, אבל ההרשמות, השיבוצים, ההערות והספירות בדוחות יישמרו. אפשר להחזיר אותן מתחתית העמוד.`}
+                inline
+              />
+            )}
+            <Link href="/admin/competitions?edit=new" className="jud-btn-primary" style={{ textDecoration: 'none' }}>+ תחרות חדשה</Link>
+          </div>
         </div>
         <div className="row between" style={{ marginBottom: 12, alignItems: 'flex-start' }}>
           <p className="small muted" style={{ flex: '1 1 300px' }}>
@@ -89,6 +103,37 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
           </table>
         </div>
       </div>
+
+      {archived.length > 0 && (
+        <details className="card">
+          <summary className="jud-heading h3" style={{ cursor: 'pointer' }}>תחרויות שהתקיימו ונוקו מהרשימות ({archived.length})</summary>
+          <div className="row between" style={{ margin: '10px 0 12px' }}>
+            <p className="small muted" style={{ flex: '1 1 300px' }}>
+              התחרויות מוסתרות מלוח התחרויות, מעמוד השופט הראשי ומדוח הרישום. כל הנתונים שלהן נשמרו, והשיבוצים ממשיכים להיספר בדוח הכללי ובכרטיס השופט/ת.
+            </p>
+            <Form action={restoreArchivedCompetitions} submit="החזרת כולן" submitClass="jud-btn-ghost sm" confirm={`להחזיר ${archived.length} תחרויות לרשימות?`} inline />
+          </div>
+          <div className="tblwrap">
+            <table className="jud-table">
+              <thead><tr><th>שם</th><th>תאריך</th><th>מיקום</th><th></th></tr></thead>
+              <tbody>
+                {archived.map((c) => (
+                  <tr key={c.id}>
+                    <td style={{ fontWeight: 600 }}>{c.name}</td>
+                    <td><DateText date={c.date} end={c.endDate} /></td>
+                    <td>{c.location || '—'}</td>
+                    <td>
+                      <Form action={restoreArchivedCompetitions} submit="החזרה" submitClass="jud-btn-ghost sm" inline>
+                        <input type="hidden" name="id" value={c.id} />
+                      </Form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
 
       {hidden.length > 0 && (
         <div className="card">

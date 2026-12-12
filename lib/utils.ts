@@ -46,6 +46,10 @@ export function competitionDays(comp: { date: Date; endDate?: Date | null; sessi
 export const lodgingOffered = (comp: { date: Date; endDate?: Date | null; sessions: unknown; location: string }) =>
   /וינגייט|wingate/i.test(comp.location) && competitionDays(comp) >= 2;
 
+// התחרות הסתיימה: גם היום האחרון שלה כבר עבר (שעון ישראל). משמש לניקוי תחרויות שהתקיימו
+export const competitionEnded = (comp: { date: Date; endDate?: Date | null }, now = new Date()) =>
+  competitionPassed(comp.endDate && comp.endDate > comp.date ? comp.endDate : comp.date, now);
+
 // התחרות כבר עברה (לפי יום, שעון ישראל): הרישום העצמי נסגר
 export function competitionPassed(date: Date, now = new Date()) {
   const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }); // YYYY-MM-DD
