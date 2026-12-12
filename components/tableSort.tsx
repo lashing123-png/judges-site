@@ -10,11 +10,12 @@ const collator = new Intl.Collator('he', { numeric: true, sensitivity: 'base' })
 export function useTableSort<K extends string>(initialKey: K, initialDir: SortDir = 'asc') {
   const [key, setKey] = useState<K>(initialKey);
   const [dir, setDir] = useState<SortDir>(initialDir);
-  const toggle = (k: K) => {
+  // first: הכיוון בלחיצה הראשונה על עמודה (למשל desc לעמודות מספרים)
+  const toggle = (k: K, first: SortDir = 'asc') => {
     if (k === key) setDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else {
       setKey(k);
-      setDir('asc');
+      setDir(first);
     }
   };
   function sort<T>(rows: T[], value: (row: T, key: K) => string | number): T[] {
@@ -29,11 +30,11 @@ export function useTableSort<K extends string>(initialKey: K, initialDir: SortDi
   return { key, dir, toggle, sort };
 }
 
-export function SortTh<K extends string>({ k, label, sort }: { k: K; label: string; sort: { key: K; dir: SortDir; toggle: (k: K) => void } }) {
+export function SortTh<K extends string>({ k, label, sort, first }: { k: K; label: string; sort: { key: K; dir: SortDir; toggle: (k: K, first?: SortDir) => void }; first?: SortDir }) {
   const active = sort.key === k;
   return (
     <th aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className={`sort-th ${active ? 'on' : ''}`} onClick={() => sort.toggle(k)}>
+      <button type="button" className={`sort-th ${active ? 'on' : ''}`} onClick={() => sort.toggle(k, first)}>
         {label}
         <span aria-hidden="true">{active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</span>
       </button>

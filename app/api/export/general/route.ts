@@ -3,14 +3,14 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByName } from '@/lib/utils';
 import { ROLE_OPTIONS } from '@/lib/constants';
-import { roleCountsByJudge } from '@/lib/roleCounts';
+import { competitionCountsByJudge, roleCountsByJudge } from '@/lib/roleCounts';
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new Response('Unauthorized', { status: 401 });
   if (!user.isAdmin) return new Response('Forbidden', { status: 403 }); // דוח כללי: אדמין בלבד
 
-  const [users, byJudge] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge()]);
+  const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(), competitionCountsByJudge()]);
   const rows = sortByName(users)
     .map((u) => {
       const row: Record<string, string | number> = { 'שם השופט': fullName(u) };
@@ -20,7 +20,8 @@ export async function GET() {
         row[role] = n || '';
         total += n;
       });
-      row['סה״כ'] = total;
+      row['סה״כ תפקידים'] = total;
+      row['סה״כ תחרויות'] = compCounts.get(u.id) ?? 0;
       return row;
     });
 
