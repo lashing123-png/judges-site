@@ -25,7 +25,7 @@ export default function RegisterPage() {
             <div><label className="lbl">אימות סיסמה</label><input className="jud-input" type="password" dir="ltr" name="confirm" autoComplete="new-password" minLength={8} required /></div>
           </div>
           {/* שדה מלכודת לבוטים: מוסתר ממשתמשים */}
-          <input name="website" tabIndex={-1} autoComplete="off" style={{ position: 'absolute', left: '-9999px', opacity: 0 }} aria-hidden="true" />
+          <input name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
         </Form>
         <p className="small muted">
           כבר יש לך חשבון? <Link href="/login">התחברות</Link>

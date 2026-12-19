@@ -14,6 +14,7 @@ export default function JudgeSelect({
   onChange,
   emptyLabel = '— בחירה —',
   required,
+  initial = '',
 }: {
   judges: JudgeOption[];
   name?: string;
@@ -21,9 +22,10 @@ export default function JudgeSelect({
   onChange?: (id: string) => void;
   emptyLabel?: string;
   required?: boolean;
+  initial?: string; // בחירה התחלתית כשהרכיב מנהל את עצמו (בלי value)
 }) {
   const [q, setQ] = useState('');
-  const [inner, setInner] = useState('');
+  const [inner, setInner] = useState(initial);
   const selected = value ?? inner;
   const set = (id: string) => {
     if (value === undefined) setInner(id);

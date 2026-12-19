@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, lodgingLabel, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, lodgingLabel, regSessionsLabel, regStatusLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const params = await ctx.params;
@@ -20,7 +20,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     'טלפון': r.judge.phone,
     'הצגות': regSessionsLabel(r.sessions, sessions),
     'לינה': lodgingLabel(r),
-    'סטטוס': r.noShow ? 'לא הגיע/ה' : r.walkIn ? 'הצטרפ/ה במקום' : 'נרשם/ה מראש',
+    'סטטוס': regStatusLabel(r),
   }));
   return xlsxResponse(rows, 'רישום', `רישום_${comp.name}.xlsx`);
 }

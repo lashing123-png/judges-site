@@ -30,6 +30,9 @@ export const regSessionsLabel = (regSessions: string[], sessions: Session[]) =>
     ? 'כל התחרות'
     : regSessions.map((id) => sessions.find((s) => s.id === id)?.label).filter(Boolean).join(', ');
 
+export const regStatusLabel = (r: { noShow: boolean; walkIn: boolean; viaLink: boolean }) =>
+  r.noShow ? 'לא הגיע/ה' : r.walkIn ? 'הצטרפ/ה במקום' : r.viaLink ? 'נרשם/ה בקישור' : 'נרשם/ה מראש';
+
 // ימי התחרות: מטווח התאריכים (endDate) או מההצגות (מזהה isr-YYYYMMDD או תאריך ההצגה)
 type CompDates = { date: Date; endDate?: Date | null; sessions: unknown };
 function competitionDaySet(comp: CompDates) {

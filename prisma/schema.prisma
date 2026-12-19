@@ -60,6 +60,8 @@ model Competition {
   sessions     Json     @default("[]") // [{ id, label, datetime }]
   poolLayoutId String?
   isrCompId    Int?     @unique // מזהה התחרות באתר איגוד השחייה (comp.asp?compID=...), לסנכרון היומי
+  signupToken  String?  @unique // קישור הרשמה בלי התחברות: /join/<token>
+  signupOpen   Boolean  @default(false)
   archivedAt   DateTime? // מנהל/ת ניקה/תה תחרות שהתקיימה: מוסתרת מהרשימות, וכל הנתונים שלה נשמרים
   createdAt    DateTime @default(now())
 
@@ -68,6 +70,25 @@ model Competition {
   registrations Registration[]
   assignments   Assignment[]
   notes         Note[]
+  pendingSignups PendingSignup[]
+}
+
+// הרשמה דרך הקישור שלא זוהתה לפי מייל + טלפון: ממתינה לאישור מי שמנהל/ת את התחרות
+model PendingSignup {
+  id            String   @id @default(cuid())
+  competitionId String
+  firstName     String
+  lastName      String
+  email         String
+  phone         String
+  sessions      String[]
+  lodging       Boolean  @default(false)
+  lodgingNights String[] @default([])
+  createdAt     DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, email])
 }
 
 // טבלת השיוך שמגדירה הרשאת "שופט/ת ראשי/ת" לתחרות ספציפית בלבד
@@ -92,6 +113,7 @@ model Registration {
   lodgingNights String[] @default([]) // לילות הלינה: תאריך הערב (YYYY-MM-DD). ריק עם lodging=true = לא פורט
   noShow        Boolean  @default(false)
   walkIn        Boolean  @default(false)
+  viaLink       Boolean  @default(false) // נרשם/ה דרך קישור ההרשמה, בלי התחברות
   createdAt     DateTime @default(now())
 
   competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)

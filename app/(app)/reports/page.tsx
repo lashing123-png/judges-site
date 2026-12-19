@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { requireUser, managedCompetitionIds } from '@/lib/authz';
-import { fullName, lodgingLabel, regSessionsLabel, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
+import { fullName, lodgingLabel, regSessionsLabel, regStatusLabel, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
 import TableSearch from '@/components/TableSearch';
 import GeneralReportTable, { type GeneralRow } from '@/components/GeneralReportTable';
 import { competitionCountsByJudge, roleCountsByJudge } from '@/lib/roleCounts';
@@ -59,7 +59,7 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
                     <td className="jud-mono">{r.judge.phone}</td>
                     <td className="small">{regSessionsLabel(r.sessions, sessions)}</td>
                     <td>{lodgingLabel(r)}</td>
-                    <td className="small">{r.noShow ? 'לא הגיע/ה' : r.walkIn ? 'הצטרפ/ה במקום' : 'נרשם/ה מראש'}</td>
+                    <td className="small">{regStatusLabel(r)}</td>
                   </tr>
                 ))}
               </tbody>

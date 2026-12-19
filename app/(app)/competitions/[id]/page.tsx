@@ -7,6 +7,9 @@ import { cancelRegistration, saveRegistration } from '@/actions/competition';
 import { competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import DateText from '@/components/DateText';
 import LodgingField from '@/components/LodgingField';
+import SessionsField from '@/components/SessionsField';
+import SignupLinkCard from '@/components/SignupLinkCard';
+import { signupLinkActive } from '@/lib/signup';
 
 export default async function CompetitionPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -18,6 +21,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
   const manage = await canManage(user, comp.id);
   const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId: comp.id, judgeId: user.id } } });
   const passed = competitionPassed(comp.date);
+  const waiting = manage ? await prisma.pendingSignup.count({ where: { competitionId: comp.id } }) : 0;
 
   return (
     <div className="stack">
@@ -39,6 +43,11 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
           </div>
         )}
       </div>
+
+      {manage && waiting > 0 && (
+        <div className="notice info">{waiting} הרשמות מהקישור ממתינות לאישור. <Link href={`/head/${comp.id}#pending`}>לרשימת ההמתנה ›</Link></div>
+      )}
+      {manage && !passed && <SignupLinkCard competitionId={comp.id} token={comp.signupToken} active={signupLinkActive(comp)} />}
 
       {(comp.announcement || comp.headJudges.length > 0) && (
         <div className="card">
@@ -78,20 +87,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
                 <div><label className="lbl">שם מלא</label><input className="jud-input" disabled value={fullName(user)} readOnly /></div>
                 <div><label className="lbl">טלפון</label><input className="jud-input jud-mono" disabled value={user.phone} readOnly /></div>
               </div>
-              {sessions.length === 0 ? (
-                <p className="small muted">התחרות עדיין לא חולקה להצגות, ולכן הרישום הוא לכל התחרות. כשיוגדרו הצגות, השופט/ת הראשי/ת יוכל/תוכל לשבץ אותך בכל אחת מהן.</p>
-              ) : (
-                <div>
-                  <div className="lbl">הצגות בהן אוכל/ת לשפוט</div>
-                  <div className="row">
-                    {sessions.map((s) => (
-                      <label key={s.id} className="opt">
-                        <input type="checkbox" name="sessions" value={s.id} defaultChecked={reg ? regCovers(reg.sessions, s.id) : false} /> {s.label}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <SessionsField sessions={sessions} isChosen={(id) => (reg ? regCovers(reg.sessions, id) : false)} />
               {lodgingOffered(comp) && (
                 <LodgingField nights={lodgingNights(comp)} needed={reg?.lodging ?? false} chosen={reg?.lodgingNights ?? []} />
               )}

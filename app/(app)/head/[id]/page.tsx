@@ -3,13 +3,15 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, mapSessionsOf, regCovers, sessionsOf, sortByName } from '@/lib/utils';
+import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, mapSessionsOf, regCovers, regSessionsLabel, sessionsOf, sortByName } from '@/lib/utils';
 import { parseExperienceRoles } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
 import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
+import { approveSignup, rejectSignup } from '@/actions/signup';
+import { samePhone } from '@/lib/signup';
 import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleNoShow } from '@/actions/head';
 
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }> }) {
@@ -23,12 +25,13 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
 
   const layout = await layoutForCompetition(comp.poolLayoutId);
   const sessions = sessionsOf(comp.sessions);
-  const [regs, assigns, notes, candidates, layouts] = await Promise.all([
+  const [regs, assigns, notes, candidates, layouts, pending] = await Promise.all([
     prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.assignment.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.note.findMany({ where: { competitionId: comp.id }, include: { author: true }, orderBy: { createdAt: 'desc' } }),
     prisma.user.findMany({ where: { status: 'ACTIVE' } }).then(sortByName),
     prisma.poolLayout.findMany({ select: { id: true, name: true, laneCount: true }, orderBy: { laneCount: 'asc' } }),
+    prisma.pendingSignup.findMany({ where: { competitionId: comp.id }, orderBy: { createdAt: 'asc' } }),
   ]);
   const regIds = new Set(regs.map((r) => r.judgeId));
 
@@ -68,7 +71,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
-                  {fullName(r.judge)} {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
+                  {fullName(r.judge)} {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 <td className="jud-mono">{r.judge.phone}</td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
@@ -93,6 +96,20 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
     </div>
   );
 
+  // הצעה לשופט/ת המתאים/ה לבקשה ממתינה: אותו מייל, אותו טלפון או אותו שם (רק אם יש התאמה אחת)
+  const suggest = (p: (typeof pending)[number]) => {
+    const tests = [
+      (j: (typeof candidates)[number]) => j.email === p.email,
+      (j: (typeof candidates)[number]) => samePhone(j.phone, p.phone),
+      (j: (typeof candidates)[number]) => fullName(j) === fullName(p),
+    ];
+    for (const t of tests) {
+      const hit = candidates.filter(t);
+      if (hit.length === 1) return hit[0].id;
+    }
+    return '';
+  };
+
   return (
     <div className="stack">
       <div className="card">
@@ -108,6 +125,41 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
           </div>
         </div>
       </div>
+
+      {pending.length > 0 && (
+        <div className="card" id="pending" style={{ scrollMarginTop: 16 }}>
+          <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>הרשמות מהקישור שממתינות לאישור ({pending.length})</h3>
+          <p className="small muted" style={{ marginBottom: 12 }}>
+            המייל והטלפון שהוזנו לא תואמים יחד לשופט/ת באתר. יש לוודא מי נרשם/ה, לבחור את השופט/ת המתאים/ה ולאשר. למי שאין חשבון באתר, מנהל/ת המערכת צריך/ה ליצור אחד קודם.
+          </p>
+          <div className="stack" style={{ gap: 12 }}>
+            {pending.map((p) => (
+              <div key={p.id} className="note-item">
+                <div style={{ fontWeight: 600 }}>{fullName(p)}</div>
+                <div className="row small" style={{ gap: 14, marginBottom: 8 }}>
+                  <span dir="ltr">{p.email}</span>
+                  <span className="jud-mono" dir="ltr">{p.phone}</span>
+                  <span>{regSessionsLabel(p.sessions, sessions)}</span>
+                  <span>לינה: {lodgingLabel(p)}</span>
+                </div>
+                <div className="row end" style={{ gap: 8 }}>
+                  <Form action={approveSignup} submit="אישור" className="row end">
+                    <input type="hidden" name="competitionId" value={comp.id} />
+                    <input type="hidden" name="signupId" value={p.id} />
+                    <div style={{ minWidth: 220 }}>
+                      <JudgeSelect name="judgeId" required initial={suggest(p)} judges={candidates.map((j) => ({ id: j.id, name: fullName(j), extra: j.club, note: regIds.has(j.id) ? ' (רשום/ה)' : '' }))} />
+                    </div>
+                  </Form>
+                  <Form action={rejectSignup} submit="דחייה" submitClass="jud-btn-ghost sm danger" confirm={`לדחות ולמחוק את הבקשה של ${fullName(p)}?`} inline>
+                    <input type="hidden" name="competitionId" value={comp.id} />
+                    <input type="hidden" name="signupId" value={p.id} />
+                  </Form>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>הערות שופט ראשי: מצב בריכה והתנהלות התחרות</h3>

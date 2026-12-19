@@ -121,5 +121,8 @@ a{color:var(--link)}
 .tabs-link{text-decoration:none}
 .authbox{max-width:460px;margin:48px auto;padding:0 20px}
 .inline-form{display:inline-block}
+/* שדה מלכודת לבוטים: מוסתר במקום. הזזה אל מחוץ למסך (left:-9999px) מותחת עמוד RTL לרוחב */
+.hp{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;clip-path:inset(50%);pointer-events:none}
+.stack>*{min-width:0}
 .check{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px}
 select.jud-input{appearance:auto}

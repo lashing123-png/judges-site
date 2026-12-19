@@ -10,6 +10,17 @@ const ERRORS: Record<string, string> = {
   INVALID: 'מייל או סיסמה שגויים.',
 };
 
+// אחרי התחברות חוזרים לעמוד שביקשו (callbackUrl), רק אם הוא באתר הזה
+function returnPath() {
+  try {
+    const u = new URL(new URLSearchParams(window.location.search).get('callbackUrl') ?? '/', window.location.origin);
+    if (u.origin === window.location.origin && u.pathname !== '/' && !u.pathname.startsWith('/login')) return u.pathname + u.search + u.hash;
+  } catch {
+    /* כתובת לא תקינה */
+  }
+  return '/profile';
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -25,7 +36,7 @@ export default function LoginForm() {
     setBusy(false);
     if (res?.error) setErr(ERRORS[res.error] ?? 'ההתחברות נכשלה. נסו שוב.');
     else {
-      router.push('/profile');
+      router.push(returnPath());
       router.refresh();
     }
   }

@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, lodgingLabel, mapSessionsOf, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, lodgingLabel, mapSessionsOf, regStatusLabel, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import { fmtDate } from '@/components/DateText';
 
 // דוח שופט ראשי לתחרות: סיכום, נוכחות, שיבוצים במפה לפי הצגה, והערות. אדמין או שופט/ת ראשי/ת של התחרות בלבד.
@@ -19,7 +19,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     prisma.assignment.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.note.findMany({ where: { competitionId: comp.id }, include: { author: true }, orderBy: { createdAt: 'asc' } }),
   ]);
-  const status = (r: (typeof regs)[number]) => (r.noShow ? 'לא הגיע/ה' : r.walkIn ? 'הצטרפ/ה במקום' : 'נרשם/ה מראש');
 
   const summary = [
     ['תחרות', comp.name],
@@ -40,7 +39,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     'אגודה': r.judge.club,
     'הצגות': regSessionsLabel(r.sessions, sessions),
     'לינה': lodgingLabel(r),
-    'סטטוס': status(r),
+    'סטטוס': regStatusLabel(r),
   }));
   const order = new Map(sessions.map((s, i) => [s.id, i]));
   const assignments = [...assigns]
