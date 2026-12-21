@@ -7,7 +7,7 @@ export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
 export const IMPORT_MAX_ROWS = 3000;
 export const IMPORT_EXTENSIONS = ['.xlsx', '.xls', '.csv', '.ods'];
 
-type Field = 'firstName' | 'lastName' | 'fullName' | 'email' | 'phone' | 'club' | 'since';
+type Field = 'firstName' | 'lastName' | 'fullName' | 'email' | 'phone' | 'address' | 'city' | 'club' | 'since';
 
 const ALIASES: Record<Field, string[]> = {
   firstName: ['first name', 'firstname', 'שם פרטי'],
@@ -15,6 +15,8 @@ const ALIASES: Record<Field, string[]> = {
   fullName: ['name', 'full name', 'שם', 'שם מלא'],
   email: ['email', 'e-mail', 'mail', 'מייל', 'אימייל', 'דוא"ל', 'דואל', 'דואר אלקטרוני', 'כתובת מייל'],
   phone: ['phone', 'mobile', 'cell', 'טלפון', 'נייד', 'מספר טלפון'],
+  address: ['address', 'street', 'כתובת', 'רחוב', 'כתובת להחזר נסיעות'],
+  city: ['city', 'town', 'עיר', 'יישוב', 'ישוב'],
   club: ['club', 'אגודה', 'מועדון', 'team name', 'team'],
   // רק עמודה שמוגדרת במפורש כוותק. ב"Initial approval date" של ייצוא האיגוד יש תאריכי אישור במערכת (2020 ואילך), לא תחילת ותק.
   since: ['ותק', 'תחילת ותק', 'seniority', 'seniority date'],
@@ -26,6 +28,8 @@ export const FIELD_LABELS: Record<Field, string> = {
   fullName: 'שם מלא',
   email: 'מייל',
   phone: 'טלפון',
+  address: 'כתובת',
+  city: 'עיר',
   club: 'אגודה',
   since: 'ותק',
 };
@@ -36,6 +40,7 @@ export type ImportRow = {
   lastName: string;
   email: string;
   phone: string;
+  address: string; // רחוב ועיר יחד
   club: string;
   seniorityYear: number | null;
   seniorityMonth: number | null;
@@ -64,6 +69,16 @@ function phoneText(v: unknown): string {
   // מספר שנשמר כמספר ב-Excel מאבד את ה-0 המוביל (למשל 501234567)
   if (/^[1-9]\d{7,8}$/.test(s)) s = '0' + s;
   return s;
+}
+
+// כתובת אחת מעמודות הרחוב והעיר. העיר לא נוספת אם היא כבר כתובה בכתובת.
+export function fullAddress(street: unknown, city: unknown): string {
+  const tidy = (v: unknown) => cellText(v).replace(/\s*,\s*/g, ', ').replace(/^[\s,/]+|[\s,/]+$/g, '');
+  const a = tidy(street);
+  const c = tidy(city);
+  const flat = (s: string) => ` ${s.replace(/[-–,/."'׳״]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  if (!a || !c) return (a || c).slice(0, 200);
+  return (flat(a).includes(flat(c)) ? a : `${a}, ${c}`).slice(0, 200);
 }
 
 // תאריך מתא: אובייקט Date, או טקסט בפורמט ישראלי dd/mm/yyyy (עם או בלי שעה), או yyyy-mm-dd.
@@ -155,6 +170,7 @@ export function parseJudgeFile(buf: Buffer, isCsv = false): ParsedFile {
       lastName: lastName.slice(0, 80),
       email,
       phone: phoneText(get(r, 'phone')).slice(0, 40),
+      address: fullAddress(get(r, 'address'), get(r, 'city')),
       club: cellText(get(r, 'club')).slice(0, 120),
       seniorityYear: since?.year ?? null,
       seniorityMonth: since?.month ?? null,

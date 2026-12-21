@@ -22,9 +22,10 @@ export type ImportState = {
   skipped?: { line: number; reason: string }[];
 };
 
-const FILL_FIELDS = ['phone', 'club', 'seniorityYear', 'seniorityMonth'] as const;
+const FILL_FIELDS = ['phone', 'address', 'club', 'seniorityYear', 'seniorityMonth'] as const;
 const FILL_LABELS: Record<(typeof FILL_FIELDS)[number], string> = {
   phone: 'טלפון',
+  address: 'כתובת',
   club: 'אגודה',
   seniorityYear: 'ותק',
   seniorityMonth: 'ותק',
@@ -63,7 +64,7 @@ export async function importJudges(_prev: ImportState, fd: FormData): Promise<Im
 
     const existing = await prisma.user.findMany({
       where: { email: { in: parsed.rows.map((r) => r.email) } },
-      select: { id: true, email: true, phone: true, club: true, seniorityYear: true, seniorityMonth: true },
+      select: { id: true, email: true, phone: true, address: true, club: true, seniorityYear: true, seniorityMonth: true },
     });
     const byEmail = new Map(existing.map((u) => [u.email, u]));
 
@@ -113,6 +114,7 @@ export async function importJudges(_prev: ImportState, fd: FormData): Promise<Im
               firstName: p.row.firstName,
               lastName: p.row.lastName,
               phone: p.row.phone,
+              address: p.row.address,
               club: p.row.club,
               seniorityYear: p.row.seniorityYear,
               seniorityMonth: p.row.seniorityMonth,

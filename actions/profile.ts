@@ -27,6 +27,7 @@ export async function updateProfile(_prev: ActionResult, fd: FormData): Promise<
     const data: Record<string, unknown> = {
       club: str(fd, 'club'),
       phone: str(fd, 'phone'),
+      address: str(fd, 'address').slice(0, 200),
       seniorityYear: intOrNull(str(fd, 'seniorityYear')),
       seniorityMonth: intOrNull(str(fd, 'seniorityMonth')),
     };
