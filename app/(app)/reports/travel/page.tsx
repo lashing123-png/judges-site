@@ -18,7 +18,7 @@ export default async function TravelReportPage(props: { searchParams: Promise<{ 
       </p>
       {!distanceReady() && (
         <div className="notice info" style={{ marginBottom: 12 }}>
-          המרחקים עוד לא מחושבים אוטומטית, כי האתר לא מחובר ל-Google Maps. בינתיים אפשר למלא ק&quot;מ בגיליון &quot;מרחקים&quot; שבקובץ, והסכומים יתעדכנו.
+          האתר עוד לא מחובר ל-Google Maps, ולכן המרחקים משוערים: ממרכז היישוב של השופט/ת אל הבריכה, בקו אווירי עם תוספת לכבישים (בדרך כלל עד כ-13% מהמרחק האמיתי). אפשר לתקן ק&quot;מ בגיליון &quot;מרחקים&quot; שבקובץ, והסכומים יתעדכנו.
         </div>
       )}
       <TravelReport key={c ?? ''} comps={comps} today={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })} focus={c} />

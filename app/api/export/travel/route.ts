@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByJudgeName } from '@/lib/utils';
 import { travelDays } from '@/lib/travel';
 import { directionsLink, distanceReady, distancesTo, type Distance } from '@/lib/googleDistance';
+import { estimateKm } from '@/lib/estimate';
 import { travelWorkbook, type TravelLeg } from '@/lib/travelReport';
 
 export const maxDuration = 300;
@@ -56,8 +57,10 @@ export async function GET(req: Request) {
     if (!address) notes.push('חסרה כתובת בכרטיס השופט/ת');
     else if (!/\d/.test(address)) notes.push('בכתובת אין מספר בית');
     if (!l.venue) notes.push('חסרה כתובת הבריכה');
-    if (address && l.venue && !distanceReady()) notes.push('המרחק לא חושב: אין חיבור ל-Google Maps');
     if (d?.note) notes.push(d.note);
+    // בלי Google Maps, או כשהוא לא החזיר מרחק: הערכה לפי היישובים
+    const est = d?.km == null && address && l.venue ? estimateKm(address, l.venue) : null;
+    if (est?.note) notes.push(est.note);
     const elsewhere = legs.some((o) => o !== l && o.judge.id === l.judge.id && o.days.some((x) => l.days.some((y) => y.day === x.day)));
     if (elsewhere) notes.push('באותו יום גם תחרות בבריכה אחרת: כדאי לבדוק את הנסיעות');
     return {
@@ -67,7 +70,8 @@ export async function GET(req: Request) {
       address,
       venue: l.venue,
       days: l.days,
-      km: d?.km ?? null,
+      km: d?.km ?? est?.km ?? null,
+      source: d?.km != null ? 'Google Maps' : 'משוער',
       link: address && l.venue ? directionsLink(address, l.venue) : '',
       notes,
     };

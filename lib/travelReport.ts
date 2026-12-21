@@ -10,6 +10,7 @@ export type TravelLeg = {
   venue: string;
   days: TravelDay[];
   km: number | null; // כיוון אחד
+  source: string; // מאיפה המרחק: Google Maps או משוער
   link: string;
   notes: string[];
 };
@@ -27,13 +28,13 @@ const calc = (f: string, v: number | null): XLSX.CellObject => (v === null ? { t
 // שלושה גיליונות: סיכום לשופט/ת, שורה לכל יום, ומרחקים. הק"מ נמצא רק ב"מרחקים", ותיקון שלו שם מעדכן את כל הדוח
 export function travelWorkbook(legs: TravelLeg[]) {
   const detail = [['שם השופט', 'מייל', 'טלפון', 'כתובת השופט', 'תחרות', 'מיקום התחרות', 'תאריך', 'הצגות', 'לינה באותו תאריך', 'הלוך', 'חזור', 'ק"מ לכיוון', 'ק"מ להחזר'].map(str)];
-  const kms = [['שם השופט', 'כתובת השופט', 'בריכה', 'ק"מ לכיוון', 'בדיקה ב-Google Maps', 'הערות'].map(str)];
+  const kms = [['שם השופט', 'כתובת השופט', 'בריכה', 'ק"מ לכיוון', 'בדיקה ב-Google Maps', 'הערות', 'מקור המרחק'].map(str)];
   const judges = new Map<string, { leg: TravelLeg; days: Set<string>; trips: number; km: number; missing: number }>();
 
   for (const l of legs) {
     const ref = `'${KM}'!$D$${kms.length + 1}`;
     const link: XLSX.CellObject = l.link ? { t: 's', v: 'פתיחת המסלול', l: { Target: l.link } } : str('');
-    kms.push([str(l.name), str(l.address), str(l.venue), l.km === null ? str('') : num(l.km), link, str(l.notes.join('. '))]);
+    kms.push([str(l.name), str(l.address), str(l.venue), l.km === null ? str('') : num(l.km), link, str(l.notes.join('. ')), str(l.km === null ? '' : l.source)]);
     const j = judges.get(l.email) ?? { leg: l, days: new Set<string>(), trips: 0, km: 0, missing: 0 };
     judges.set(l.email, j);
     for (const d of l.days) {
@@ -74,6 +75,6 @@ export function travelWorkbook(legs: TravelLeg[]) {
   };
   add(totals, TOTALS, [20, 28, 14, 30, 13, 18, 16, 20]);
   add(detail, DETAIL, [20, 28, 14, 30, 30, 26, 12, 36, 16, 7, 7, 11, 11]);
-  add(kms, KM, [20, 30, 30, 11, 20, 70]);
+  add(kms, KM, [20, 30, 30, 11, 20, 70, 14]);
   return wb;
 }
