@@ -1,5 +1,6 @@
 import './globals.css';
 import type { ReactNode } from 'react';
+import CardLabels from '@/components/CardLabels';
 
 export const metadata = { title: 'שופטי השחייה בישראל', description: 'אזור אישי לשופטות ושופטי תחרויות שחייה' };
 
@@ -14,7 +15,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <CardLabels />
+      </body>
     </html>
   );
 }

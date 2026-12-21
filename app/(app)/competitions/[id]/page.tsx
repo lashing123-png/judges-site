@@ -6,6 +6,7 @@ import Form from '@/components/Form';
 import { cancelRegistration, saveRegistration } from '@/actions/competition';
 import { competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import DateText from '@/components/DateText';
+import Phone from '@/components/Phone';
 import LodgingField from '@/components/LodgingField';
 import SessionsField from '@/components/SessionsField';
 import SignupLinkCard from '@/components/SignupLinkCard';
@@ -61,7 +62,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
                   <span key={h.judgeId}>
                     {fullName(h.judge)}
                     {/* מספרי טלפון נשלחים ללקוח רק למי שמנהל/ת את התחרות (canManage) */}
-                    {manage && h.judge.phone && <> — <span className="jud-mono">{h.judge.phone}</span></>}
+                    {manage && h.judge.phone && <> — <Phone value={h.judge.phone} /></>}
                   </span>
                 ))}
               </div>

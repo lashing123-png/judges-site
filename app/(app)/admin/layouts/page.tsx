@@ -26,7 +26,7 @@ export default async function AdminLayouts(props: { searchParams: Promise<{ edit
           <Link href="/admin/layouts?edit=new" className="jud-btn-primary" style={{ textDecoration: 'none' }}>+ תבנית חדשה</Link>
         </div>
         <div className="tblwrap">
-          <table className="jud-table">
+          <table className="jud-table cards">
             <thead><tr><th>שם</th><th>מסלולים</th><th>עמדות</th><th></th><th></th></tr></thead>
             <tbody>
               {layouts.length === 0 && <tr><td colSpan={5} className="muted" style={{ textAlign: 'center', padding: 16 }}>אין תבניות. הריצו npm run db:seed או צרו תבנית חדשה.</td></tr>}

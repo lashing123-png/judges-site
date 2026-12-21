@@ -43,7 +43,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
       </div>
       <TableSearch scope="[data-competitions]" placeholder="חיפוש תחרות לפי שם או מיקום" label="חיפוש תחרות" />
       <div className="tblwrap" data-competitions>
-        <table className="jud-table">
+        <table className="jud-table cards">
           <thead>
             <tr>
               <th className="jud-mono">מס׳</th>

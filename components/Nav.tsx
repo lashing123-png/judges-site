@@ -7,7 +7,7 @@ import { signOut } from 'next-auth/react';
 export default function Nav({ items }: { items: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <div className="jud-tabs-scroll" style={{ marginTop: 16, alignItems: 'center' }}>
+    <div className="jud-tabs-scroll nav-tabs" style={{ marginTop: 16, alignItems: 'center' }}>
       {items.map((t) => (
         <Link key={t.href} href={t.href} className={`jud-tab tabs-link ${path.startsWith(t.href) ? 'active' : ''}`}>
           {t.label}

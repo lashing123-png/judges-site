@@ -68,7 +68,7 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
           <Form action={syncIsrNow} submit="סנכרון עכשיו מאתר האיגוד" submitClass="jud-btn-ghost sm" inline />
         </div>
         <div className="tblwrap">
-          <table className="jud-table">
+          <table className="jud-table cards">
             <thead><tr><th>מס׳</th><th>שם</th><th>תאריך</th><th>הצגות</th><th>תבנית</th><th>שופטים ראשיים</th><th></th></tr></thead>
             <tbody>
               {comps.length === 0 && <tr><td colSpan={7} className="muted" style={{ textAlign: 'center', padding: 16 }}>אין תחרויות</td></tr>}
@@ -114,7 +114,7 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
             <Form action={restoreArchivedCompetitions} submit="החזרת כולן" submitClass="jud-btn-ghost sm" confirm={`להחזיר ${archived.length} תחרויות לרשימות?`} inline />
           </div>
           <div className="tblwrap">
-            <table className="jud-table">
+            <table className="jud-table cards">
               <thead><tr><th>שם</th><th>תאריך</th><th>מיקום</th><th></th></tr></thead>
               <tbody>
                 {archived.map((c) => (
@@ -142,7 +142,7 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
             תחרויות מאתר האיגוד שנמחקו כאן. הסנכרון היומי מדלג עליהן. &quot;החזרה&quot; תיצור אותן מחדש בסנכרון הבא, בלי ההרשמות שנמחקו.
           </p>
           <div className="tblwrap">
-            <table className="jud-table">
+            <table className="jud-table cards">
               <thead><tr><th>שם</th><th>תאריך</th><th>באתר האיגוד</th><th>הוסתרה</th><th></th></tr></thead>
               <tbody>
                 {hidden.map((h) => (

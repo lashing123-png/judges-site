@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser, managedCompetitionIds } from '@/lib/authz';
 import { fullName, lodgingLabel, regSessionsLabel, regStatusLabel, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
 import TableSearch from '@/components/TableSearch';
+import Phone from '@/components/Phone';
 import GeneralReportTable, { type GeneralRow } from '@/components/GeneralReportTable';
 import { competitionCountsByJudge, roleCountsByJudge } from '@/lib/roleCounts';
 
@@ -49,14 +50,14 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
           </div>
           {regs.length > 0 && <TableSearch scope="[data-report-regs]" />}
           <div className="tblwrap" data-report-regs>
-            <table className="jud-table">
+            <table className="jud-table cards">
               <thead><tr><th>שם השופט</th><th>טלפון</th><th>הצגות</th><th>לינה</th><th>סטטוס</th></tr></thead>
               <tbody>
                 {regs.length === 0 && <tr><td colSpan={5} className="muted" style={{ textAlign: 'center', padding: 16 }}>אין רישומים לתחרות זו</td></tr>}
                 {regs.map((r) => (
                   <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`}>
                     <td>{fullName(r.judge)}</td>
-                    <td className="jud-mono">{r.judge.phone}</td>
+                    <td><Phone value={r.judge.phone} /></td>
                     <td className="small">{regSessionsLabel(r.sessions, sessions)}</td>
                     <td>{lodgingLabel(r)}</td>
                     <td className="small">{regStatusLabel(r)}</td>

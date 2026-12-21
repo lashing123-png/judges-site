@@ -4,6 +4,7 @@ import Form from '@/components/Form';
 import ImportJudgesForm from '@/components/ImportJudgesForm';
 import ImportHistoryForm from '@/components/ImportHistoryForm';
 import JudgesTable from '@/components/JudgesTable';
+import Phone from '@/components/Phone';
 import { approveUser, createUser, rejectUser } from '@/actions/admin';
 import { hasHeadProfile } from '@/lib/constants';
 import { fullName, sortByName } from '@/lib/utils';
@@ -27,7 +28,7 @@ export default async function AdminUsers() {
           <div className="muted small">אין בקשות ממתינות.</div>
         ) : (
           <div className="tblwrap">
-            <table className="jud-table">
+            <table className="jud-table cards">
               <thead><tr><th>שם</th><th>מייל</th><th>אגודה</th><th>טלפון</th><th>נרשם/ה</th><th></th></tr></thead>
               <tbody>
                 {pending.map((u) => (
@@ -35,7 +36,7 @@ export default async function AdminUsers() {
                     <td style={{ fontWeight: 600 }}>{fullName(u)}</td>
                     <td dir="ltr" style={{ textAlign: 'right' }}>{u.email}</td>
                     <td>{u.club}</td>
-                    <td className="jud-mono">{u.phone}</td>
+                    <td><Phone value={u.phone} /></td>
                     <td className="jud-mono small">{u.createdAt.toLocaleDateString('he-IL')}</td>
                     <td>
                       <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>

@@ -56,7 +56,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
         <RowCount shown={shown.length} total={users.length} />
       </div>
       <div className="tblwrap">
-        <table className="jud-table">
+        <table className="jud-table cards">
           <thead>
             <tr>
               <SortTh k="name" label="שם" sort={sort} />

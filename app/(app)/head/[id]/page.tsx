@@ -10,6 +10,7 @@ import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
 import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
+import Phone from '@/components/Phone';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
 import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleNoShow } from '@/actions/head';
@@ -63,7 +64,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   // טבלת נוכחות לכל הצגה, עם עמודת שיבוץ במפה
   const attendance = (list: typeof regs, sessAssigns: typeof assigns) => (
     <div className="tblwrap" data-attendance>
-      <table className="jud-table">
+      <table className="jud-table cards">
         <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ במפה</th><th>נוכחות</th></tr></thead>
         <tbody>
           {list.map((r) => {
@@ -73,7 +74,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 <td>
                   {fullName(r.judge)} {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
-                <td className="jud-mono">{r.judge.phone}</td>
+                <td><Phone value={r.judge.phone} /></td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
                 <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ במפה —'}</td>
                 <td>
@@ -138,7 +139,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 <div style={{ fontWeight: 600 }}>{fullName(p)}</div>
                 <div className="row small" style={{ gap: 14, marginBottom: 8 }}>
                   <span dir="ltr">{p.email}</span>
-                  <span className="jud-mono" dir="ltr">{p.phone}</span>
+                  <Phone value={p.phone} />
                   <span>{regSessionsLabel(p.sessions, sessions)}</span>
                   <span>לינה: {lodgingLabel(p)}</span>
                 </div>

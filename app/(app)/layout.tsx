@@ -22,13 +22,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <>
       <header style={{ background: 'var(--header)', color: '#fff' }}>
         <div style={{ maxWidth: 1080, margin: '0 auto', padding: '18px 20px 0' }}>
-          <div className="row between" style={{ alignItems: 'flex-start' }}>
+          <div className="row between hdr-top" style={{ alignItems: 'flex-start' }}>
             <div>
               <div className="jud-heading" style={{ fontSize: 21, lineHeight: 1.1 }}>שופטי השחייה בישראל</div>
-              <div style={{ fontSize: 12.5, opacity: 0.75 }}>אזור אישי לשופטות ושופטי תחרויות שחייה</div>
+              <div className="hdr-sub" style={{ fontSize: 12.5, opacity: 0.75 }}>אזור אישי לשופטות ושופטי תחרויות שחייה</div>
             </div>
-            <div style={{ background: 'rgba(255,255,255,.08)', borderRadius: 8, padding: '8px 12px', fontSize: 12.5 }}>
-              <div style={{ opacity: 0.75 }}>מחובר/ת כ:</div>
+            <div className="hdr-user" style={{ background: 'rgba(255,255,255,.08)', borderRadius: 8, padding: '8px 12px', fontSize: 12.5 }}>
+              <div className="hdr-user-lbl" style={{ opacity: 0.75 }}>מחובר/ת כ:</div>
               <div style={{ fontWeight: 600 }}>{fullName(user)} · {role}</div>
             </div>
           </div>
