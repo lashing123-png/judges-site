@@ -6,6 +6,7 @@ import DateText from '@/components/DateText';
 import CompetitionForm from '@/components/CompetitionForm';
 import { archiveEndedCompetitions, deleteCompetition, restoreArchivedCompetitions, unhideIsrCompetition } from '@/actions/admin';
 import { syncIsrNow } from '@/actions/isrSync';
+import { hasHeadProfile } from '@/lib/constants';
 import { competitionEnded, fullName, iso, sessionsOf, sortByJudgeName, sortByName } from '@/lib/utils';
 
 export default async function AdminCompetitions(props: { searchParams: Promise<{ edit?: string }> }) {
@@ -24,7 +25,7 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
   const editing = searchParams.edit === 'new' ? 'new' : comps.find((c) => c.id === searchParams.edit) ?? null;
   const initial =
     editing === 'new'
-      ? { number: '', name: '', date: '', location: '', statuteUrl: '', announcement: '', poolLayoutId: '', sessions: [], headJudgeIds: [] }
+      ? { number: '', name: '', date: '', location: '', statuteUrl: '', announcement: '', poolLayoutId: '', sessions: [], headJudgeIds: [] as string[] }
       : editing
         ? {
             id: editing.id,
@@ -50,7 +51,8 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
         </div>
         <CompetitionForm
           initial={initial}
-          judges={judges.map((j) => ({ id: j.id, name: fullName(j) }))}
+          // רק מי שמסומן/ת בכרטיס כשופט ראשי (ליגה עד בינ"ל). מי שכבר שובץ/ה לתחרות נשאר/ת ברשימה, כדי ששמירה לא תסיר אותו/ה בשקט
+          judges={judges.filter((j) => hasHeadProfile(j.roleExperience) || initial.headJudgeIds.includes(j.id)).map((j) => ({ id: j.id, name: fullName(j) }))}
           layouts={layouts.map((l) => ({ id: l.id, name: l.name, laneCount: l.laneCount }))}
         />
       </div>

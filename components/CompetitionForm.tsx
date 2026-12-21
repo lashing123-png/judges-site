@@ -74,7 +74,7 @@ export default function CompetitionForm({ initial, judges, layouts }: { initial:
         <div className="small" style={{ marginBottom: 8 }}>
           {heads.size ? <>נבחרו: {judges.filter((j) => heads.has(j.id)).map((j) => j.name).join(', ')}</> : <span className="muted">לא נבחרו שופטים ראשיים</span>}
         </div>
-        <div className="small muted" style={{ marginBottom: 8 }}>רק השופטים שנבחרו כאן (ומנהלי המערכת) יוכלו לשבץ ולנהל את התחרות. אם לא נבחר אף אחד, היא פתוחה לכל השופטים הראשיים.</div>
+        <div className="small muted" style={{ marginBottom: 8 }}>רק השופטים שנבחרו כאן (ומנהלי המערכת) יוכלו לשבץ ולנהל את התחרות. אם לא נבחר אף אחד, היא פתוחה לכל השופטים הראשיים. ברשימה מופיעים מי שמסומנים בכרטיס כשופט ראשי, מליגה עד בינ&quot;ל.</div>
         <input
           className="jud-input"
           type="search"
@@ -91,7 +91,7 @@ export default function CompetitionForm({ initial, judges, layouts }: { initial:
               <input type="checkbox" name="headJudges" value={j.id} checked={heads.has(j.id)} onChange={(e) => toggleHead(j.id, e.target.checked)} /> {j.name}
             </label>
           ))}
-          {judges.length === 0 && <span className="muted small">אין שופטים פעילים</span>}
+          {judges.length === 0 && <span className="muted small">אין שופטים שמסומנים בכרטיס כשופט ראשי</span>}
           {judges.length > 0 && q.trim() && !judges.some((j) => matchesSearch(q, [j.name])) && <span className="muted small">לא נמצאו שופטים</span>}
         </div>
       </div>

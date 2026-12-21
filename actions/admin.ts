@@ -9,7 +9,7 @@ import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { competitionEnded, safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
 import { validatePositions } from '@/lib/poolLayout';
-import { DEFAULT_EXPERIENCE } from '@/lib/constants';
+import { DEFAULT_EXPERIENCE, hasHeadProfile } from '@/lib/constants';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const uname = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
@@ -133,7 +133,11 @@ export async function saveCompetition(_p: ActionResult, fd: FormData): Promise<A
     if (layoutId && !(await prisma.poolLayout.findUnique({ where: { id: layoutId } }))) throw new UserError('תבנית המפה לא נמצאה');
 
     const headIds = Array.from(new Set(fd.getAll('headJudges').map(String)));
-    const validHeads = (await prisma.user.findMany({ where: { id: { in: headIds }, status: 'ACTIVE' }, select: { id: true } })).map((u) => u.id);
+    // רק מי שמסומן/ת בכרטיס כשופט ראשי, או שכבר שובץ/ה לתחרות הזו
+    const current = new Set(id ? (await prisma.competitionHeadJudge.findMany({ where: { competitionId: id }, select: { judgeId: true } })).map((h) => h.judgeId) : []);
+    const validHeads = (await prisma.user.findMany({ where: { id: { in: headIds }, status: 'ACTIVE' }, select: { id: true, roleExperience: true } }))
+      .filter((u) => hasHeadProfile(u.roleExperience) || current.has(u.id))
+      .map((u) => u.id);
 
     const data = {
       number: str(fd, 'number'),
