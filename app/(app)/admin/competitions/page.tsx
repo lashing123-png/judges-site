@@ -93,7 +93,7 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
               {comps.map((c) => (
                 <tr key={c.id}>
                   <td className="jud-mono muted">{c.number}</td>
-                  <td style={{ fontWeight: 600 }}>{c.name}</td>
+                  <td style={{ fontWeight: 600 }}>{c.name} {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>}</td>
                   <td><DateText date={c.date} end={c.endDate} /></td>
                   <td>{sessionsOf(c.sessions).length}</td>
                   <td className="small">{c.poolLayout?.name ?? 'ברירת מחדל'}</td>

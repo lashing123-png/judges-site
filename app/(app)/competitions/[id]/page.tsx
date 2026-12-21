@@ -30,7 +30,7 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
 
       <div className="card">
         {comp.number && <div className="jud-mono" style={{ color: 'var(--accent)', fontSize: 13, marginBottom: 4 }}>תחרות מס׳ {comp.number}</div>}
-        <h2 className="jud-heading" style={{ fontSize: 22, marginBottom: 10 }}>{comp.name}</h2>
+        <h2 className="jud-heading" style={{ fontSize: 22, marginBottom: 10 }}>{comp.name} {comp.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>}</h2>
         <div className="row muted" style={{ gap: 18, fontSize: 14 }}>
           <DateText date={comp.date} end={comp.endDate} />
           <span>{comp.location}</span>

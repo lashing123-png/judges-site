@@ -74,6 +74,7 @@ model Competition {
   isrCompId    Int?     @unique // מזהה התחרות באתר איגוד השחייה (comp.asp?compID=...), לסנכרון היומי
   signupToken  String?  @unique // קישור הרשמה בלי התחברות: /join/<token>
   signupOpen   Boolean  @default(false)
+  isLeague     Boolean  @default(false) // סומנה כתחרות ליגה בדוח השופט הראשי
   archivedAt   DateTime? // מנהל/ת ניקה/תה תחרות שהתקיימה: מוסתרת מהרשימות, וכל הנתונים שלה נשמרים
   createdAt    DateTime @default(now())
 

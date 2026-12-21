@@ -15,7 +15,7 @@ import JudgeName from '@/components/JudgeName';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
-import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleNoShow } from '@/actions/head';
+import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -123,6 +123,9 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
           <div>
             <h2 className="jud-heading h2">דוח שופט ראשי: {comp.name}</h2>
             <div className="muted small"><DateText date={comp.date} end={comp.endDate} /> · {comp.location}</div>
+            <Form action={toggleLeague} submit={`${comp.isLeague ? '☑' : '☐'} ליגה (לטובת החזרי נסיעות)`} submitClass={`jud-btn-ghost sm ${comp.isLeague ? 'on' : ''}`} className="league-toggle" inline>
+              <input type="hidden" name="competitionId" value={comp.id} />
+            </Form>
           </div>
           <div className="row" style={{ gap: 8 }}>
             <a href="#maps" className="jud-btn-primary" style={{ textDecoration: 'none' }}>למפת הבריכה ↓</a>

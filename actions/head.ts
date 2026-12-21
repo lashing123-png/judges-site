@@ -42,6 +42,23 @@ export async function addWalkIn(_p: ActionResult, fd: FormData): Promise<ActionR
   });
 }
 
+// סימון "תחרות ליגה", כדי להבחין בין סוגי התחרויות ברשימות ובדוחות
+export async function toggleLeague(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const competitionId = str(fd, 'competitionId');
+    await assertManage(competitionId);
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId }, select: { isLeague: true } });
+    if (!comp) throw new UserError('התחרות לא נמצאה');
+    await prisma.competition.update({ where: { id: competitionId }, data: { isLeague: !comp.isLeague } });
+    refresh(competitionId);
+    revalidatePath('/competitions');
+    revalidatePath(`/competitions/${competitionId}`);
+    revalidatePath('/head');
+    revalidatePath('/admin/competitions');
+    return comp.isLeague ? 'הסימון "תחרות ליגה" הוסר' : 'התחרות סומנה כתחרות ליגה';
+  });
+}
+
 export async function toggleNoShow(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const competitionId = str(fd, 'competitionId');

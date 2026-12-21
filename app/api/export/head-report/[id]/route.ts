@@ -25,6 +25,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     ['תחרות', comp.name],
     ['תאריך', fmtDate(comp.date, comp.endDate)],
     ['מיקום', comp.location],
+    ['תחרות ליגה', comp.isLeague ? 'כן' : 'לא'],
     ['שופטים ראשיים', sortByJudgeName(comp.headJudges).map((h) => fullName(h.judge)).join(', ')],
     ['הצגות', sessions.length ? sessions.map((s) => s.label).join(', ') : 'כל התחרות'],
     ['שופטים רשומים', regs.length],

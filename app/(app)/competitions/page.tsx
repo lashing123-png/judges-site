@@ -65,7 +65,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
             {comps.map((c) => (
               <tr key={c.id} data-search={`${c.name} ${c.location}`}>
                 <td className="jud-mono muted">{c.number}</td>
-                <td style={{ fontWeight: 600 }}>{c.name} {mine.has(c.id) && <span className="jud-chip chip-ok">נרשמת</span>}</td>
+                <td style={{ fontWeight: 600 }}>{c.name} {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {mine.has(c.id) && <span className="jud-chip chip-ok">נרשמת</span>}</td>
                 <td><DateText date={c.date} end={c.endDate} /></td>
                 <td>{c.location}</td>
                 <td>{c.statuteUrl ? <a href={c.statuteUrl} target="_blank" rel="noreferrer">תקנון ↗</a> : '—'}</td>

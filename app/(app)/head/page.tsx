@@ -25,7 +25,7 @@ export default async function HeadIndex() {
       <div className="stack" style={{ gap: 8 }}>
         {comps.map((c) => (
           <Link key={c.id} href={`/head/${c.id}`} className="person">
-            <span style={{ fontWeight: 600 }}>{c.name}</span>
+            <span style={{ fontWeight: 600 }}>{c.name}</span> {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>}
             <DateText className="jud-mono muted" date={c.date} end={c.endDate} />
           </Link>
         ))}
