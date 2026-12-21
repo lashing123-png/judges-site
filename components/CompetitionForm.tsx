@@ -69,7 +69,7 @@ export default function CompetitionForm({ initial, judges, layouts }: { initial:
         </div>
         <button type="button" className="jud-btn-ghost sm" style={{ marginTop: 8 }} onClick={() => setSessions((a) => [...a, { id: newSessionId(), label: '', datetime: '' }])}>+ הוספת הצגה</button>
       </div>
-      <div>
+      <div id="heads" style={{ scrollMarginTop: 16 }}>
         <h4 className="jud-heading h4" style={{ marginBottom: 8 }}>שופטים ראשיים בתחרות זו</h4>
         <div className="small" style={{ marginBottom: 8 }}>
           {heads.size ? <>נבחרו: {judges.filter((j) => heads.has(j.id)).map((j) => j.name).join(', ')}</> : <span className="muted">לא נבחרו שופטים ראשיים</span>}

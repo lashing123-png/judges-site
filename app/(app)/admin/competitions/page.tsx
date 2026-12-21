@@ -40,6 +40,22 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
           }
         : null;
 
+  // עריכה: מסך נפרד לכל תחרות, בלי הרשימה
+  if (initial)
+    return (
+      <div className="card" key={editing === 'new' ? 'new' : (editing as { id: string }).id}>
+        <div className="row between" style={{ marginBottom: 14 }}>
+          <h3 className="jud-heading h3">{initial.id ? `עריכת ${initial.name}` : 'תחרות חדשה'}</h3>
+          <Link href="/admin/competitions" className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>‹ חזרה לכל התחרויות</Link>
+        </div>
+        <CompetitionForm
+          initial={initial}
+          judges={judges.map((j) => ({ id: j.id, name: fullName(j) }))}
+          layouts={layouts.map((l) => ({ id: l.id, name: l.name, laneCount: l.laneCount }))}
+        />
+      </div>
+    );
+
   return (
     <div className="stack">
       <div className="card">
@@ -79,10 +95,13 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
                   <td><DateText date={c.date} end={c.endDate} /></td>
                   <td>{sessionsOf(c.sessions).length}</td>
                   <td className="small">{c.poolLayout?.name ?? 'ברירת מחדל'}</td>
-                  <td className="small">{sortByJudgeName(c.headJudges).map((h) => fullName(h.judge)).join(', ') || '—'}</td>
+                  <td className="small">
+                    {sortByJudgeName(c.headJudges).map((h) => fullName(h.judge)).join(', ')}{' '}
+                    <Link href={`/admin/competitions?edit=${c.id}#heads`} style={{ whiteSpace: 'nowrap' }}>{c.headJudges.length ? 'שינוי' : 'בחירת שופטים ראשיים'}</Link>
+                  </td>
                   <td>
                     <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-                      <Link href={`/admin/competitions?edit=${c.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>עריכה</Link>
+                      <Link href={`/admin/competitions?edit=${c.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }} aria-label={`עריכת ${c.name}`}>עריכה</Link>
                       <Form
                         action={deleteCompetition}
                         submit="מחיקה"
@@ -161,20 +180,6 @@ export default async function AdminCompetitions(props: { searchParams: Promise<{
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {initial && (
-        <div className="card" key={editing === 'new' ? 'new' : (editing as { id: string }).id}>
-          <div className="row between" style={{ marginBottom: 14 }}>
-            <h3 className="jud-heading h3">{initial.id ? `עריכת ${initial.name}` : 'תחרות חדשה'}</h3>
-            <Link href="/admin/competitions" className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>סגירה</Link>
-          </div>
-          <CompetitionForm
-            initial={initial}
-            judges={judges.map((j) => ({ id: j.id, name: fullName(j) }))}
-            layouts={layouts.map((l) => ({ id: l.id, name: l.name, laneCount: l.laneCount }))}
-          />
         </div>
       )}
     </div>
