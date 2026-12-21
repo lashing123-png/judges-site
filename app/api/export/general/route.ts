@@ -3,14 +3,16 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByName } from '@/lib/utils';
 import { ROLE_OPTIONS } from '@/lib/constants';
-import { competitionCountsByJudge, roleCountsByJudge } from '@/lib/roleCounts';
+import { competitionCountsByJudge, parseRange, roleCountsByJudge } from '@/lib/roleCounts';
 
-export async function GET() {
+export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response('Unauthorized', { status: 401 });
   if (!user.isAdmin) return new Response('Forbidden', { status: 403 }); // דוח כללי: אדמין בלבד
 
-  const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(), competitionCountsByJudge()]);
+  const q = new URL(req.url).searchParams;
+  const range = parseRange({ from: q.get('from'), to: q.get('to') });
+  const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(range), competitionCountsByJudge(range)]);
   const rows = sortByName(users)
     .map((u) => {
       const row: Record<string, string | number> = { 'שם השופט': fullName(u) };
@@ -27,12 +29,16 @@ export async function GET() {
 
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'דוח כללי');
+  const day = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const period = range.from || range.to ? `תקופה: ${range.from ? day(range.from) : 'מההתחלה'} עד ${range.to ? day(range.to) : 'היום'}` : 'תקופה: כל התאריכים';
+  const ws = XLSX.utils.aoa_to_sheet([[period], []]);
+  XLSX.utils.sheet_add_json(ws, rows, { origin: 'A3' });
+  XLSX.utils.book_append_sheet(wb, ws, 'דוח כללי');
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
   return new Response(new Uint8Array(buf), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent('דוח_שופטים_כללי.xlsx')}`,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`דוח_שופטים_כללי${range.from || range.to ? `_${range.from ?? ''}_עד_${range.to ?? ''}` : ''}.xlsx`)}`,
     },
   });
 }
