@@ -24,7 +24,7 @@ model User {
   isAdmin            Boolean    @default(false)
   club               String     @default("")
   phone              String     @default("")
-  address            String     @default("") // כתובת להחזר נסיעות
+  address            String     @default("") // כתובת מגורים
   seniorityYear      Int?
   seniorityMonth     Int?
   roleExperience     String     @default("")

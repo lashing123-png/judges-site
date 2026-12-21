@@ -80,7 +80,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
             <div><label className="lbl">אגודה</label><input className="jud-input" name="club" defaultValue={target.club} /></div>
             <div><label className="lbl">מספר טלפון</label><input className="jud-input jud-mono" name="phone" defaultValue={target.phone} /></div>
             <div><label className="lbl">כתובת מייל</label><input className="jud-input" dir="ltr" name="email" defaultValue={target.email} /></div>
-            <div><label className="lbl">כתובת להחזר נסיעות</label><input className="jud-input" name="address" defaultValue={target.address} maxLength={200} placeholder="רחוב ומספר, עיר" /></div>
+            <div><label className="lbl">כתובת מגורים</label><input className="jud-input" name="address" defaultValue={target.address} maxLength={200} placeholder="רחוב ומספר, עיר" /></div>
             <div>
               <label className="lbl">ותק (שנה, חודש)</label>
               <div className="row" style={{ flexWrap: 'nowrap' }}>

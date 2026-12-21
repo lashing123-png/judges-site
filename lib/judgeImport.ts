@@ -15,7 +15,7 @@ const ALIASES: Record<Field, string[]> = {
   fullName: ['name', 'full name', 'שם', 'שם מלא'],
   email: ['email', 'e-mail', 'mail', 'מייל', 'אימייל', 'דוא"ל', 'דואל', 'דואר אלקטרוני', 'כתובת מייל'],
   phone: ['phone', 'mobile', 'cell', 'טלפון', 'נייד', 'מספר טלפון'],
-  address: ['address', 'street', 'כתובת', 'רחוב', 'כתובת להחזר נסיעות'],
+  address: ['address', 'street', 'כתובת', 'רחוב', 'כתובת מגורים'],
   city: ['city', 'town', 'עיר', 'יישוב', 'ישוב'],
   club: ['club', 'אגודה', 'מועדון', 'team name', 'team'],
   // רק עמודה שמוגדרת במפורש כוותק. ב"Initial approval date" של ייצוא האיגוד יש תאריכי אישור במערכת (2020 ואילך), לא תחילת ותק.
