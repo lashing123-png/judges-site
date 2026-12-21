@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
-import type { User } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
 import { authOptions } from './auth';
 import { prisma } from './prisma';
 import { UserError } from './action';
@@ -9,8 +9,9 @@ import { hasHeadProfile } from './constants';
 /*
  * מודל ההרשאות (מקור האמת בשרת):
  *  - אדמין: User.isAdmin (גלובלי)
- *  - פרופיל שופט/ת ראשי/ת: סימון "שופט ראשי" בדרג כלשהו בכרטיס (רק אדמין מסמן). עמוד השופט הראשי ודוח הרישום בכל התחרויות
- *  - שופט/ת ראשי/ת בתחרות: דרך טבלת CompetitionHeadJudge, ספציפי לתחרות (גם בלי הסימון בכרטיס)
+ *  - פרופיל שופט/ת ראשי/ת: סימון "שופט ראשי" בדרג כלשהו בכרטיס (רק אדמין מסמן). ניהול כל תחרות שאין לה שופטים ראשיים משלה
+ *  - שופט/ת ראשי/ת בתחרות: דרך טבלת CompetitionHeadJudge, ספציפי לתחרות (גם בלי הסימון בכרטיס).
+ *    ברגע שאדמין שיבץ/ה שופטים ראשיים לתחרות, רק הם ואדמין ניגשים לניהול שלה
  *  - כל השאר: שופט/ת רגיל/ה
  * המשתמש/ת נטען/ת מהמסד בכל בקשה, כך שהשבתה או שינוי הרשאה נכנסים לתוקף מיד.
  */
@@ -49,17 +50,18 @@ export async function assertAdmin(): Promise<User> {
   return u;
 }
 
-export async function isHeadOf(userId: string, competitionId: string) {
-  const r = await prisma.competitionHeadJudge.findUnique({
-    where: { competitionId_judgeId: { competitionId, judgeId: userId } },
-  });
-  return !!r;
-}
-
+// יש גישה לעמוד השופט הראשי (לא בהכרח לכל תחרות: ראו managedWhere)
 export const managesAll = (user: User) => user.isAdmin || hasHeadProfile(user.roleExperience);
 
+// אילו תחרויות המשתמש/ת מנהל/ת (שיבוץ, נוכחות, טלפונים, דוחות). המקום היחיד שבו הכלל מוגדר.
+export function managedWhere(user: User): Prisma.CompetitionWhereInput {
+  if (user.isAdmin) return {};
+  const own: Prisma.CompetitionWhereInput = { headJudges: { some: { judgeId: user.id } } };
+  return managesAll(user) ? { OR: [own, { headJudges: { none: {} } }] } : own;
+}
+
 export async function canManage(user: User, competitionId: string) {
-  return managesAll(user) || (await isHeadOf(user.id, competitionId));
+  return !!(await prisma.competition.findFirst({ where: { AND: [{ id: competitionId }, managedWhere(user)] }, select: { id: true } }));
 }
 
 export async function assertManage(competitionId: string): Promise<User> {
@@ -70,8 +72,5 @@ export async function assertManage(competitionId: string): Promise<User> {
 
 // בלי תחרויות שנוקו מהרשימות (archivedAt)
 export async function managedCompetitionIds(user: User): Promise<string[]> {
-  if (managesAll(user)) return (await prisma.competition.findMany({ where: { archivedAt: null }, select: { id: true } })).map((c) => c.id);
-  return (await prisma.competitionHeadJudge.findMany({ where: { judgeId: user.id, competition: { archivedAt: null } }, select: { competitionId: true } })).map(
-    (r) => r.competitionId,
-  );
+  return (await prisma.competition.findMany({ where: { AND: [{ archivedAt: null }, managedWhere(user)] }, select: { id: true } })).map((c) => c.id);
 }
