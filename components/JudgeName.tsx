@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { NO_PHOTO_LOGO } from '@/lib/photo';
 
 const SIZE = 140;
 
-// שם שופט/ת שמציג תמונה קטנה בריחוף עם העכבר, או בנגיעה/מקלדת. בלי תמונה בכרטיס מוצג השם בלבד.
+// שם שופט/ת שמציג תמונה קטנה בריחוף עם העכבר, או בנגיעה/מקלדת. בלי תמונה בכרטיס מוצג לוגו האיגוד.
 export default function JudgeName({ name, src }: { name: string; src: string | null }) {
   const btn = useRef<HTMLButtonElement>(null);
   const mouse = useRef(false);
@@ -36,7 +37,6 @@ export default function JudgeName({ name, src }: { name: string; src: string | n
     };
   }, [shown]);
 
-  if (!src) return <>{name}</>;
   return (
     <>
       <button
@@ -62,7 +62,7 @@ export default function JudgeName({ name, src }: { name: string; src: string | n
       {pos &&
         createPortal(
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={`תמונה של ${name}`} className="judge-pop" style={{ top: pos.top, left: pos.left, width: SIZE, height: SIZE }} />,
+          <img src={src ?? NO_PHOTO_LOGO} alt={src ? `תמונה של ${name}` : 'לוגו איגוד השחייה בישראל'} className={src ? 'judge-pop' : 'judge-pop logo-photo'} style={{ top: pos.top, left: pos.left, width: SIZE, height: SIZE }} />,
           document.body,
         )}
     </>

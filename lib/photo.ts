@@ -1,6 +1,9 @@
 // תמונת שופט/ת: הדפדפן מקטין ל-JPEG לפני השליחה (components/PhotoField), והשרת מוודא סוג וגודל
 export const MAX_PHOTO_BYTES = 1024 * 1024;
 
+// מוצג כשאין תמונה: לוגו איגוד השחייה (מקור: isr.org.il/images/logo.png)
+export const NO_PHOTO_LOGO = '/isr-logo.png';
+
 // v משתנה בכל החלפה, כדי שהדפדפן יטען את התמונה החדשה
 export const photoSrc = (p: { userId: string; updatedAt: Date }) => `/api/photo/${p.userId}?v=${p.updatedAt.getTime()}`;
 

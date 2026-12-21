@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
+import { NO_PHOTO_LOGO } from '@/lib/photo';
 import { removePhoto, uploadPhoto } from '@/actions/photo';
 
 const MAX_SIDE = 640;
@@ -65,7 +66,8 @@ export default function PhotoField({ userId, src, name }: { userId: string; src:
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={`תמונה של ${name}`} className="judge-photo" />
       ) : (
-        <div className="judge-photo judge-photo-empty" aria-hidden="true">{name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={NO_PHOTO_LOGO} alt="לוגו איגוד השחייה בישראל" className="judge-photo logo-photo" />
       )}
       <div>
         <div className="row">
