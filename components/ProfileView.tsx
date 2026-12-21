@@ -27,6 +27,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
   const rows = [
     ...assigns.map((a) => ({
       key: a.id,
+      sessionKey: `${a.competitionId}|${a.sessionId}`,
       compName: a.competition.name,
       date: a.competition.date as Date | null,
       location: a.competition.location,
@@ -38,6 +39,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
     })),
     ...history.map((h) => ({
       key: h.id,
+      sessionKey: h.id,
       compName: h.competition,
       date: h.date,
       location: h.location,
@@ -56,6 +58,9 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
   const shown = rows.filter(
     (r) => (!sp.season || r.season === sp.season) && (!q || r.compName.toLowerCase().includes(q)) && (!l || r.location.toLowerCase().includes(l)) && (!sp.role || r.role === sp.role),
   );
+
+  // כמה הצגות: שני תפקידים באותה הצגה נספרים פעם אחת. בהיסטוריה המיובאת אין פירוט הצגות, וכל רישום נספר כהצגה
+  const countSessions = (list: typeof rows) => new Set(list.map((r) => r.sessionKey)).size;
 
   return (
     <div className="stack">
@@ -129,7 +134,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
               {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
             </select>
           </div>
-          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><Link href={basePath} scroll={false} className="small">ניקוי</Link><RowCount shown={shown.length} total={rows.length} /></div>
+          <div className="row"><button className="jud-btn-ghost" type="submit">סינון</button><Link href={basePath} scroll={false} className="small">ניקוי</Link><RowCount shown={countSessions(shown)} total={countSessions(rows)} one="הצגה אחת" many="הצגות" /></div>
         </FilterForm>
         {rows.length === 0 ? (
           <div className="muted">טרם שובצ/ה לתפקיד באף תחרות.</div>
