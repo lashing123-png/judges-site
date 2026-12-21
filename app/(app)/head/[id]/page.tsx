@@ -127,6 +127,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
           <div className="row" style={{ gap: 8 }}>
             <a href="#maps" className="jud-btn-primary" style={{ textDecoration: 'none' }}>למפת הבריכה ↓</a>
             <a href={`/api/export/head-report/${comp.id}`} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>הורדת הדוח (Excel)</a>
+            {user.isAdmin && <Link href={`/reports/travel?c=${comp.id}`} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>דוח החזרי נסיעה</Link>}
             <Link href="/head" className="jud-btn-ghost">החלפת תחרות</Link>
           </div>
         </div>

@@ -1,0 +1,79 @@
+import * as XLSX from 'xlsx';
+import type { TravelDay } from './travel';
+
+// שופט/ת + בריכה אחת
+export type TravelLeg = {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  venue: string;
+  days: TravelDay[];
+  km: number | null; // כיוון אחד
+  link: string;
+  notes: string[];
+};
+
+const TOTALS = 'סיכום לשופט';
+const DETAIL = 'פירוט לפי יום';
+const KM = 'מרחקים';
+const date = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+const round = (n: number) => Math.round(n * 10) / 10;
+const str = (v: string): XLSX.CellObject => ({ t: 's', v });
+const num = (v: number): XLSX.CellObject => ({ t: 'n', v });
+// נוסחה עם ערך מחושב מראש, כדי שיוצג גם בתוכנות שלא מחשבות בפתיחה. בלי מרחק: ריק
+const calc = (f: string, v: number | null): XLSX.CellObject => (v === null ? { t: 's', v: '', f } : { t: 'n', v, f });
+
+// שלושה גיליונות: סיכום לשופט/ת, שורה לכל יום, ומרחקים. הק"מ נמצא רק ב"מרחקים", ותיקון שלו שם מעדכן את כל הדוח
+export function travelWorkbook(legs: TravelLeg[]) {
+  const detail = [['שם השופט', 'מייל', 'טלפון', 'כתובת השופט', 'תחרות', 'מיקום התחרות', 'תאריך', 'הצגות', 'לינה באותו תאריך', 'הלוך', 'חזור', 'ק"מ לכיוון', 'ק"מ להחזר'].map(str)];
+  const kms = [['שם השופט', 'כתובת השופט', 'בריכה', 'ק"מ לכיוון', 'בדיקה ב-Google Maps', 'הערות'].map(str)];
+  const judges = new Map<string, { leg: TravelLeg; days: Set<string>; trips: number; km: number; missing: number }>();
+
+  for (const l of legs) {
+    const ref = `'${KM}'!$D$${kms.length + 1}`;
+    const link: XLSX.CellObject = l.link ? { t: 's', v: 'פתיחת המסלול', l: { Target: l.link } } : str('');
+    kms.push([str(l.name), str(l.address), str(l.venue), l.km === null ? str('') : num(l.km), link, str(l.notes.join('. '))]);
+    const j = judges.get(l.email) ?? { leg: l, days: new Set<string>(), trips: 0, km: 0, missing: 0 };
+    judges.set(l.email, j);
+    for (const d of l.days) {
+      const n = Number(d.out) + Number(d.back);
+      const r = detail.length + 1;
+      const km = l.km === null ? null : round(n * l.km);
+      j.days.add(d.day);
+      j.trips += n;
+      if (km === null) j.missing++;
+      else j.km += km;
+      detail.push([
+        str(l.name), str(l.email), str(l.phone), str(l.address), str(d.comps.join(', ')), str(l.venue),
+        str(date(d.day)), str(d.sessions.join('; ')), str(d.lodged ? 'כן' : 'לא'), num(Number(d.out)), num(Number(d.back)),
+        calc(`IF(${ref}="","",${ref})`, l.km),
+        calc(`IF(${ref}="","",ROUND((J${r}+K${r})*${ref},1))`, km),
+      ]);
+    }
+  }
+
+  const col = (c: string) => `'${DETAIL}'!$${c}$2:$${c}$${Math.max(2, detail.length)}`;
+  const totals = [['שם השופט', 'מייל', 'טלפון', 'כתובת השופט', 'ימי השתתפות', 'נסיעות (כיוון אחד)', 'סה"כ ק"מ להחזר', 'ימים שחסר בהם מרחק'].map(str)];
+  for (const j of judges.values()) {
+    const r = totals.length + 1;
+    totals.push([
+      str(j.leg.name), str(j.leg.email), str(j.leg.phone), str(j.leg.address), num(j.days.size), num(j.trips),
+      calc(`SUMIF(${col('B')},B${r},${col('M')})`, round(j.km)),
+      calc(`COUNTIFS(${col('B')},B${r},${col('M')},"")`, j.missing),
+    ]);
+  }
+
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+  const add = (rows: XLSX.CellObject[][], name: string, widths: number[]) => {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = widths.map((wch) => ({ wch }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: widths.length - 1 } }) };
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  add(totals, TOTALS, [20, 28, 14, 30, 13, 18, 16, 20]);
+  add(detail, DETAIL, [20, 28, 14, 30, 30, 26, 12, 36, 16, 7, 7, 11, 11]);
+  add(kms, KM, [20, 30, 30, 11, 20, 70]);
+  return wb;
+}

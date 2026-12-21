@@ -108,6 +108,16 @@ tr.row-active td{background:var(--primary-tint)}
 pre.json{font-family:'JetBrains Mono',monospace;font-size:12px}
 textarea.code{font-family:'JetBrains Mono',monospace;font-size:12px;direction:ltr;text-align:left}
 .spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.travel-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-w{text-align:center;font-size:12px;color:var(--ink-soft);padding:4px 0}
+.cal-d{position:relative;height:42px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.cal-d:hover{border-color:var(--link)}
+.cal-d.today{border-color:var(--line)}
+.cal-d.on{background:var(--primary-tint)}
+.cal-d.edge{background:var(--link);color:var(--surface);font-weight:700}
+.cal-dot{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+@media (max-width:800px){.travel-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
   .modal-ov{align-items:flex-end;padding:0}
   .modal{width:100%;border-radius:16px 16px 0 0;max-height:82vh}

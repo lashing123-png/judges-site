@@ -1,0 +1,84 @@
+import * as XLSX from 'xlsx';
+import { prisma } from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/authz';
+import { fullName, sortByJudgeName } from '@/lib/utils';
+import { travelDays } from '@/lib/travel';
+import { directionsLink, distanceReady, distancesTo, type Distance } from '@/lib/googleDistance';
+import { travelWorkbook, type TravelLeg } from '@/lib/travelReport';
+
+export const maxDuration = 300;
+
+const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
+
+// דוח החזרי נסיעה לטווח תאריכים: ?from=&to=&c=<תחרות>&venue_<תחרות>=<כתובת הבריכה>
+// כולל כתובות מגורים, ולכן אדמינים בלבד
+export async function GET(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return new Response('Unauthorized', { status: 401 });
+  if (!user.isAdmin) return new Response('Forbidden', { status: 403 });
+
+  const q = new URL(req.url).searchParams;
+  const from = q.get('from');
+  const to = q.get('to');
+  const ids = q.getAll('c');
+  if (!isDay(from) || !isDay(to) || from > to || !ids.length) return new Response('יש לבחור תאריכים ותחרות אחת לפחות', { status: 400 });
+
+  // מי שסומן/ה "לא הגיע/ה" לא מקבל/ת החזר
+  const regs = sortByJudgeName(
+    await prisma.registration.findMany({ where: { competitionId: { in: ids }, noShow: false }, include: { judge: true, competition: true } }),
+  );
+
+  // קיבוץ לפי שופט/ת ובריכה. הזכאות מחושבת על כל ימי ההשתתפות, ורק אחר כך נחתכת לטווח,
+  // כדי ששני דוחות עוקבים לא יכפילו או יפספסו נסיעה
+  const groups = new Map<string, { venue: string; regs: typeof regs }>();
+  for (const r of regs) {
+    const venue = (q.get(`venue_${r.competitionId}`) ?? r.competition.location).trim().replace(/\s+/g, ' ').slice(0, 200);
+    const key = `${r.judgeId}|${venue || r.competitionId}`;
+    const g = groups.get(key) ?? { venue, regs: [] };
+    g.regs.push(r);
+    groups.set(key, g);
+  }
+  const legs = [...groups.values()]
+    .map((g) => {
+      const t = travelDays(g.regs.map((r) => ({ comp: r.competition, reg: r })));
+      return { ...g, judge: g.regs[0].judge, notes: t.notes, days: t.days.filter((d) => d.day >= from && d.day <= to) };
+    })
+    .filter((g) => g.days.length);
+
+  const byVenue = new Map<string, Map<string, Distance>>();
+  for (const venue of new Set(legs.map((l) => l.venue)))
+    byVenue.set(venue, await distancesTo(venue, legs.filter((l) => l.venue === venue).map((l) => l.judge.address.trim())));
+
+  const rows = legs.map((l): TravelLeg => {
+    const address = l.judge.address.trim();
+    const d = byVenue.get(l.venue)?.get(address);
+    const notes = [...l.notes];
+    if (!address) notes.push('חסרה כתובת בכרטיס השופט/ת');
+    else if (!/\d/.test(address)) notes.push('בכתובת אין מספר בית');
+    if (!l.venue) notes.push('חסרה כתובת הבריכה');
+    if (address && l.venue && !distanceReady()) notes.push('המרחק לא חושב: אין חיבור ל-Google Maps');
+    if (d?.note) notes.push(d.note);
+    const elsewhere = legs.some((o) => o !== l && o.judge.id === l.judge.id && o.days.some((x) => l.days.some((y) => y.day === x.day)));
+    if (elsewhere) notes.push('באותו יום גם תחרות בבריכה אחרת: כדאי לבדוק את הנסיעות');
+    return {
+      name: fullName(l.judge),
+      email: l.judge.email,
+      phone: l.judge.phone,
+      address,
+      venue: l.venue,
+      days: l.days,
+      km: d?.km ?? null,
+      link: address && l.venue ? directionsLink(address, l.venue) : '',
+      notes,
+    };
+  });
+
+  const buf = XLSX.write(travelWorkbook(rows), { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  return new Response(new Uint8Array(buf), {
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`החזרי_נסיעה_${from}_עד_${to}.xlsx`)}`,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
