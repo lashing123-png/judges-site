@@ -79,6 +79,7 @@ textarea.jud-input{resize:vertical}
 .mapwrap svg{width:100%;min-width:760px;height:auto;display:block}
 .mp-pool{fill:var(--pool);stroke:var(--link);stroke-width:2}
 .mp-lane{stroke:#fff;stroke-width:2;stroke-dasharray:8 6;opacity:.8}
+.mp-num{fill:var(--link);font:700 20px 'JetBrains Mono',monospace;text-anchor:middle;pointer-events:none}
 .mp-title{fill:var(--ink);font:800 18px 'Heebo',sans-serif;text-anchor:middle}
 .mp-side{fill:var(--ink-soft);font:400 12.5px 'Heebo',sans-serif;text-anchor:middle}
 .mp-dot{fill:var(--surface);stroke:var(--link);stroke-width:2}

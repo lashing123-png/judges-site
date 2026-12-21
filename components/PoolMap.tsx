@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type PointerEvent } from 'react';
-import { POOL, type Position } from '@/lib/poolLayout';
+import { POOL, laneNumber, laneY, type Position } from '@/lib/poolLayout';
 
 export type AssignedInfo = { initials: string; name: string };
 
@@ -78,6 +78,12 @@ export default function PoolMap({
           const y = POOL.y + ((i + 1) * POOL.h) / laneCount;
           return <line key={i} className="mp-lane" x1={POOL.x} x2={POOL.x + POOL.w} y1={y} y2={y} />;
         })}
+        {/* מספרי המסלולים בשני קצות המים, כדי שיהיו גלויים גם כשגוללים את המפה בטלפון */}
+        {Array.from({ length: laneCount }).flatMap((_, i) =>
+          [POOL.x + 32, POOL.x + POOL.w - 32].map((x) => (
+            <text key={`${i}-${x}`} className="mp-num" x={x} y={laneY(i, laneCount) + 7}>{laneNumber(i, laneCount)}</text>
+          )),
+        )}
         <text className="mp-title" x={POOL.x + POOL.w / 2} y={26}>
           {title}
         </text>

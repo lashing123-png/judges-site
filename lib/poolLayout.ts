@@ -4,12 +4,15 @@ export type Position = { id: string; label: string; defaultRole: string; x: numb
 export const POOL = { x: 230, y: 90, w: 600, h: 460 };
 export const laneY = (i: number, n: number) => Math.round((POOL.y + (POOL.h / n) * (i + 0.5)) * 10) / 10;
 
+// מספר המסלול ה-i מלמעלה: בבריכת 10 מסלולים 0-9, ובכל השאר מ-1
+export const laneNumber = (i: number, n: number) => (n === 10 ? i : i + 1);
+
 export function laneTimers(n: number): Position[] {
   const out: Position[] = [];
   for (let i = 0; i < n; i++)
-    out.push({ id: `timer-${i + 1}-a`, label: `מודד/ת זמנים - מסלול ${i + 1} (צד זינוק)`, defaultRole: 'מודד/ת זמנים', x: 195, y: laneY(i, n) });
+    out.push({ id: `timer-${i + 1}-a`, label: `מודד/ת זמנים - מסלול ${laneNumber(i, n)} (צד זינוק)`, defaultRole: 'מודד/ת זמנים', x: 195, y: laneY(i, n) });
   for (let i = 0; i < n; i++)
-    out.push({ id: `timer-${i + 1}-b`, label: `מודד/ת זמנים - מסלול ${i + 1} (צד פניות)`, defaultRole: 'מודד/ת זמנים', x: 865, y: laneY(i, n) });
+    out.push({ id: `timer-${i + 1}-b`, label: `מודד/ת זמנים - מסלול ${laneNumber(i, n)} (צד פניות)`, defaultRole: 'מודד/ת זמנים', x: 865, y: laneY(i, n) });
   return out;
 }
 
