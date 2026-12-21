@@ -25,6 +25,12 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
   const comps = await prisma.competition.findMany({ where: period, orderBy: { [sort]: dir } });
   const mine = new Set((await prisma.registration.findMany({ where: { judgeId: user.id }, select: { competitionId: true } })).map((r) => r.competitionId));
 
+  // דוח שופט ראשי נחשב "מולא" ברגע שאוישו תפקידים במפת הבריכה של התחרות
+  const staffed = new Map<string, number>();
+  if (showPast && comps.length)
+    for (const g of await prisma.assignment.groupBy({ by: ['competitionId'], where: { competitionId: { in: comps.map((c) => c.id) } }, _count: { _all: true } }))
+      staffed.set(g.competitionId, g._count._all);
+
   const sortHref = (k: string) => {
     const p = new URLSearchParams();
     if (showPast) p.set('past', '1');
@@ -51,6 +57,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
               <th><Link href={sortHref('date')}>תאריך ↕</Link></th>
               <th><Link href={sortHref('location')}>מיקום ↕</Link></th>
               <th>תקנון</th>
+              {showPast && <th>דוח שופט ראשי</th>}
               <th></th>
             </tr>
           </thead>
@@ -62,6 +69,15 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
                 <td><DateText date={c.date} end={c.endDate} /></td>
                 <td>{c.location}</td>
                 <td>{c.statuteUrl ? <a href={c.statuteUrl} target="_blank" rel="noreferrer">תקנון ↗</a> : '—'}</td>
+                {showPast && (
+                  <td>
+                    {staffed.get(c.id) ? (
+                      <span className="jud-chip chip-ok" title={`${staffed.get(c.id)} תפקידים אוישו במפת הבריכה`}>✓ מולא</span>
+                    ) : (
+                      <span className="muted small">לא מולא</span>
+                    )}
+                  </td>
+                )}
                 <td>
                   <Link className={!mine.has(c.id) && !competitionPassed(c.date) ? 'jud-btn-primary' : 'jud-btn-ghost'} style={{ textDecoration: 'none', whiteSpace: 'nowrap' }} href={`/competitions/${c.id}`}>
                     {!mine.has(c.id) && !competitionPassed(c.date) ? 'הרשמה ›' : 'לעמוד התחרות ›'}
@@ -69,7 +85,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
                 </td>
               </tr>
             ))}
-            {comps.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 20 }}>{showPast ? 'אין תחרויות עבר' : 'אין תחרויות קרובות'}</td></tr>}
+            {comps.length === 0 && <tr><td colSpan={showPast ? 7 : 6} className="muted" style={{ textAlign: 'center', padding: 20 }}>{showPast ? 'אין תחרויות עבר' : 'אין תחרויות קרובות'}</td></tr>}
           </tbody>
         </table>
       </div>
