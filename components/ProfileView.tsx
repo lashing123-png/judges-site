@@ -8,6 +8,8 @@ import DateText from './DateText';
 import RowCount from './RowCount';
 import InternationalCompsField from './InternationalCompsField';
 import { parseInternationalComps } from '@/lib/internationalComps';
+import PhotoField from './PhotoField';
+import { photoSrc } from '@/lib/photo';
 import { EXPERIENCE_ROLES, parseExperienceRoles } from '@/lib/constants';
 import type { User } from '@prisma/client';
 
@@ -20,9 +22,10 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
   const legacyRoles = targetRoles.filter((r) => !EXPERIENCE_ROLES.includes(r));
 
   // שיבוצים באתר + היסטוריית שיפוט מיובאת (מלפני האתר)
-  const [assigns, history] = await Promise.all([
+  const [assigns, history, photo] = await Promise.all([
     prisma.assignment.findMany({ where: { judgeId: target.id }, include: { competition: true } }),
     prisma.judgingHistory.findMany({ where: { judgeId: target.id } }),
+    prisma.userPhoto.findUnique({ where: { userId: target.id }, select: { userId: true, updatedAt: true } }),
   ]);
   const rows = [
     ...assigns.map((a) => ({
@@ -68,6 +71,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
         <h2 className="jud-heading h2" style={{ marginBottom: 16 }}>
           כרטיס פרטים אישיים{!own && ` — ${fullName(target)}`}
         </h2>
+        <PhotoField userId={target.id} name={fullName(target)} src={photo && photoSrc(photo)} />
         <Form action={updateProfile} submit="שמירה" className="stack">
           <input type="hidden" name="userId" value={target.id} />
           <div className="grid2">

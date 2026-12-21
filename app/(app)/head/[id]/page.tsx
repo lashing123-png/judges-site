@@ -11,6 +11,8 @@ import SessionMap, { type JudgeStats } from '@/components/SessionMap';
 import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
 import Phone from '@/components/Phone';
+import JudgeName from '@/components/JudgeName';
+import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
 import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleNoShow } from '@/actions/head';
@@ -47,6 +49,9 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         }),
       ])
     : [[], []];
+  const photos = new Map(
+    (await prisma.userPhoto.findMany({ where: { userId: { in: judgeIds } }, select: { userId: true, updatedAt: true } })).map((p) => [p.userId, photoSrc(p)]),
+  );
   const stats: Record<string, JudgeStats> = {};
   for (const r of regs) stats[r.judgeId] = { certs: parseExperienceRoles(r.judge.roleExperience), roles: {} };
   const bump = (judgeId: string | null, role: string, n: number, date: Date | null) => {
@@ -72,7 +77,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
-                  {fullName(r.judge)} {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
+                  <JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 <td><Phone value={r.judge.phone} /></td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>

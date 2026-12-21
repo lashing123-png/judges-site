@@ -126,6 +126,12 @@ a{color:var(--link)}
 .stack>*{min-width:0}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--primary);flex-shrink:0}
 
+.judge-photo{width:104px;height:104px;border-radius:12px;object-fit:cover;border:1px solid var(--line);flex-shrink:0}
+.judge-photo-empty{display:flex;align-items:center;justify-content:center;background:var(--bg,#F5F3EC);color:var(--ink-soft);font-size:32px;font-weight:700}
+
+.judge-name{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.judge-pop{position:fixed;z-index:70;object-fit:cover;border-radius:12px;border:2px solid var(--surface);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);pointer-events:none}
+
 /* ---- טלפון ---- */
 @media (max-width:640px){
   .wrap{padding:16px 14px 48px}
