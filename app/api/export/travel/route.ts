@@ -5,7 +5,9 @@ import { fullName, sortByJudgeName } from '@/lib/utils';
 import { travelDays } from '@/lib/travel';
 import { directionsLink, distanceReady, distancesTo, type Distance } from '@/lib/googleDistance';
 import { estimateKm } from '@/lib/estimate';
-import { travelWorkbook, type TravelLeg } from '@/lib/travelReport';
+import { HEAD_ROLES } from '@/lib/constants';
+import { travelWorkbook, type LeagueSkip, type TravelLeg } from '@/lib/travelReport';
+
 
 export const maxDuration = 300;
 
@@ -25,9 +27,26 @@ export async function GET(req: Request) {
   if (!isDay(from) || !isDay(to) || from > to || !ids.length) return new Response('יש לבחור תאריכים ותחרות אחת לפחות', { status: 400 });
 
   // מי שסומן/ה "לא הגיע/ה" לא מקבל/ת החזר
-  const regs = sortByJudgeName(
+  const all = sortByJudgeName(
     await prisma.registration.findMany({ where: { competitionId: { in: ids }, noShow: false }, include: { judge: true, competition: true } }),
   );
+
+  // תחרות ליגה: החזר רק למי שהוגדר/ה שופט/ת ראשי/ת בה, בשיבוץ האדמין או בתפקיד שופט/ת ראשי/ת במפת הבריכה
+  const league = [...new Set(all.filter((r) => r.competition.isLeague).map((r) => r.competitionId))];
+  const [heads, placed] = league.length
+    ? await Promise.all([
+        prisma.competitionHeadJudge.findMany({ where: { competitionId: { in: league } }, select: { competitionId: true, judgeId: true } }),
+        prisma.assignment.findMany({ where: { competitionId: { in: league }, role: { in: HEAD_ROLES }, judgeId: { not: null } }, select: { competitionId: true, judgeId: true } }),
+      ])
+    : [[], []];
+  const isHead = new Set([...heads, ...placed].map((h) => `${h.competitionId}|${h.judgeId}`));
+  const skipped: LeagueSkip[] = [];
+  const regs = all.filter((r) => {
+    if (!r.competition.isLeague || isHead.has(`${r.competitionId}|${r.judgeId}`)) return true;
+    const days = travelDays([{ comp: r.competition, reg: r }]).days.map((d) => d.day).filter((d) => d >= from && d <= to);
+    if (days.length) skipped.push({ name: fullName(r.judge), email: r.judge.email, competition: r.competition.name, days });
+    return false;
+  });
 
   // קיבוץ לפי שופט/ת ובריכה. הזכאות מחושבת על כל ימי ההשתתפות, ורק אחר כך נחתכת לטווח,
   // כדי ששני דוחות עוקבים לא יכפילו או יפספסו נסיעה
@@ -77,7 +96,7 @@ export async function GET(req: Request) {
     };
   });
 
-  const buf = XLSX.write(travelWorkbook(rows), { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+  const buf = XLSX.write(travelWorkbook(rows, skipped), { type: 'buffer', bookType: 'xlsx' }) as Buffer;
   return new Response(new Uint8Array(buf), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

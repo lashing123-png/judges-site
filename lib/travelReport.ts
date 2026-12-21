@@ -15,6 +15,9 @@ export type TravelLeg = {
   notes: string[];
 };
 
+// מי שלא מקבל/ת החזר בתחרות ליגה (לא שופט/ת ראשי/ת בה)
+export type LeagueSkip = { name: string; email: string; competition: string; days: string[] };
+
 const TOTALS = 'סיכום לשופט';
 const DETAIL = 'פירוט לפי יום';
 const KM = 'מרחקים';
@@ -26,7 +29,7 @@ const num = (v: number): XLSX.CellObject => ({ t: 'n', v });
 const calc = (f: string, v: number | null): XLSX.CellObject => (v === null ? { t: 's', v: '', f } : { t: 'n', v, f });
 
 // שלושה גיליונות: סיכום לשופט/ת, שורה לכל יום, ומרחקים. הק"מ נמצא רק ב"מרחקים", ותיקון שלו שם מעדכן את כל הדוח
-export function travelWorkbook(legs: TravelLeg[]) {
+export function travelWorkbook(legs: TravelLeg[], skipped: LeagueSkip[] = []) {
   const detail = [['שם השופט', 'מייל', 'טלפון', 'כתובת השופט', 'תחרות', 'מיקום התחרות', 'תאריך', 'הצגות', 'לינה באותו תאריך', 'הלוך', 'חזור', 'ק"מ לכיוון', 'ק"מ להחזר'].map(str)];
   const kms = [['שם השופט', 'כתובת השופט', 'בריכה', 'ק"מ לכיוון', 'בדיקה ב-Google Maps', 'הערות', 'מקור המרחק'].map(str)];
   const judges = new Map<string, { leg: TravelLeg; days: Set<string>; trips: number; km: number; missing: number }>();
@@ -76,5 +79,14 @@ export function travelWorkbook(legs: TravelLeg[]) {
   add(totals, TOTALS, [20, 28, 14, 30, 13, 18, 16, 20]);
   add(detail, DETAIL, [20, 28, 14, 30, 30, 26, 12, 36, 16, 7, 7, 11, 11]);
   add(kms, KM, [20, 30, 30, 11, 20, 70, 14]);
+  if (skipped.length)
+    add(
+      [
+        ['שם השופט', 'מייל', 'תחרות ליגה', 'תאריכים', 'סיבה'].map(str),
+        ...skipped.map((s) => [s.name, s.email, s.competition, s.days.map(date).join(', '), 'בתחרות ליגה ההחזר רק לשופט/ת ראשי/ת'].map(str)),
+      ],
+      'ליגה - ללא החזר',
+      [20, 28, 30, 30, 36],
+    );
   return wb;
 }
