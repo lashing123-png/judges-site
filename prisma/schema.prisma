@@ -141,12 +141,12 @@ model Assignment {
   positionId    String
   positionLabel String
   role          String
-  judgeId       String
+  judgeId       String? // ריק = מתנדב מהקהל (עמדה מאוישת בלי שופט/ת ובלי שם)
   assignedById  String?
   assignedAt    DateTime @default(now()) @updatedAt
 
   competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  judge       User        @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  judge       User?       @relation(fields: [judgeId], references: [id], onDelete: Cascade)
 
   @@unique([competitionId, sessionId, positionId])
 }

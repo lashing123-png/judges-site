@@ -122,10 +122,13 @@ export async function assignPosition(input: {
   sessionId: string;
   positionId: string;
   judgeId: string | null;
+  volunteer?: boolean; // מתנדב מהקהל: העמדה מאוישת בלי שופט/ת
   role: string;
 }): Promise<ActionResult> {
   return run(async () => {
-    const { competitionId, sessionId, positionId, judgeId, role } = input;
+    const { competitionId, sessionId, positionId, role } = input;
+    const volunteer = input.volunteer === true;
+    const judgeId = volunteer ? null : input.judgeId;
     await assertManage(competitionId);
     const me = await assertUser();
     const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
@@ -135,14 +138,16 @@ export async function assignPosition(input: {
     const pos = layout?.positions.find((p) => p.id === positionId);
     if (!pos) throw new UserError('העמדה לא נמצאה');
 
-    if (!judgeId) {
+    if (!judgeId && !volunteer) {
       await prisma.assignment.deleteMany({ where: { competitionId, sessionId, positionId } });
       refresh(competitionId);
       return 'העמדה פונתה';
     }
     if (!ROLE_OPTIONS.includes(role)) throw new UserError('תפקיד לא תקין');
-    const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
-    if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
+    if (judgeId) {
+      const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
+      if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
+    }
 
     await prisma.assignment.upsert({
       where: { competitionId_sessionId_positionId: { competitionId, sessionId, positionId } },

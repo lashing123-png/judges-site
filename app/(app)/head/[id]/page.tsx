@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
 import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, mapSessionsOf, regCovers, regSessionsLabel, sessionsOf, sortByName } from '@/lib/utils';
-import { parseExperienceRoles } from '@/lib/constants';
+import { parseExperienceRoles, VOLUNTEER_LABEL } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
@@ -234,9 +234,11 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
       {mapSessionsOf(comp.sessions).map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
-        const assigned: Record<string, { initials: string; name: string; judgeId: string; role: string }> = {};
+        const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string }> = {};
         sessAssigns.forEach((a) => {
-          assigned[a.positionId] = { initials: `${a.judge.firstName[0] ?? '?'}${a.judge.lastName[0] ?? '?'}`, name: fullName(a.judge), judgeId: a.judgeId, role: a.role };
+          assigned[a.positionId] = !a.judge
+            ? { initials: 'מת', name: VOLUNTEER_LABEL, judgeId: null, role: a.role }
+            : { initials: `${a.judge.firstName[0] ?? '?'}${a.judge.lastName[0] ?? '?'}`, name: fullName(a.judge), judgeId: a.judgeId, role: a.role };
         });
         const present = inSession.filter((r) => !r.noShow).map((r) => ({ id: r.judgeId, name: fullName(r.judge), club: r.judge.club }));
         return (

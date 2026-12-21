@@ -4,14 +4,17 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
-import { ROLE_OPTIONS, isCertifiedFor } from '@/lib/constants';
+import { ROLE_OPTIONS, VOLUNTEER_LABEL, isCertifiedFor } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
 import JudgeSelect from './JudgeSelect';
 
-type Assigned = Record<string, AssignedInfo & { judgeId: string; role: string }>;
+type Assigned = Record<string, AssignedInfo & { judgeId: string | null; role: string }>;
 
 // לכל שופט/ת: הסמכות, ולכל תפקיד: מספר פעמים ותאריך אחרון (YYYY-MM-DD) מההיסטוריה ומשיבוצים קודמים באתר
 export type JudgeStats = { certs: string[]; roles: Record<string, { count: number; last: string }> };
+
+// ערך הבחירה של מתנדב מהקהל, במקום מזהה שופט/ת
+const VOLUNTEER = 'volunteer';
 
 const monthYear = (d: string) => (d ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 
@@ -51,7 +54,7 @@ export default function SessionMap(props: {
 
   function pick(p: Position) {
     const a = assigned[p.id];
-    setJudge(a?.judgeId ?? '');
+    setJudge(a ? a.judgeId ?? VOLUNTEER : '');
     setRole(a?.role ?? p.defaultRole);
     setErr('');
     setOpen(p);
@@ -64,7 +67,8 @@ export default function SessionMap(props: {
         competitionId,
         sessionId,
         positionId: open.id,
-        judgeId: clear ? null : judge || null,
+        judgeId: clear || judge === VOLUNTEER ? null : judge || null,
+        volunteer: !clear && judge === VOLUNTEER,
         role,
       });
       if (!r.ok) setErr(r.message);
@@ -95,6 +99,15 @@ export default function SessionMap(props: {
               </select>
             </div>
             <label className="lbl">שופט/ת בעמדה זו</label>
+            <button
+              type="button"
+              className={`jud-btn-ghost sm ${judge === VOLUNTEER ? 'on' : ''}`}
+              style={{ display: 'block', width: '100%', textAlign: 'start', marginBottom: 10, fontWeight: judge === VOLUNTEER ? 700 : 500 }}
+              aria-pressed={judge === VOLUNTEER}
+              onClick={() => setJudge(judge === VOLUNTEER ? '' : VOLUNTEER)}
+            >
+              {judge === VOLUNTEER ? '✓ ' : ''}{VOLUNTEER_LABEL} <span className="small muted" style={{ fontWeight: 400 }}>(ללא שם)</span>
+            </button>
             {present.length === 0 ? (
               <div className="small muted" style={{ background: 'var(--lock-tint)', borderRadius: 6, padding: '8px 10px' }}>
                 אין שופטים רשומים ונוכחים להצגה זו. אפשר להוסיף שופט/ת דרך "הוספת שופט/ת ללא רישום מראש".
@@ -130,7 +143,7 @@ export default function SessionMap(props: {
                   );
                 })()}
                 <JudgeSelect
-                  value={judge}
+                  value={judge === VOLUNTEER ? '' : judge}
                   onChange={setJudge}
                   emptyLabel="— ללא —"
                   judges={present.map((j) => ({

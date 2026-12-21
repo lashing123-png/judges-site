@@ -77,3 +77,6 @@ export const serializeExperienceRoles = (roles: string[]) =>
 
 // כל שופט/ת חדש/ה (הרשמה, יצירה ע"י מנהל/ת או ייבוא מקובץ) מתחיל/ה עם שני התפקידים האלה
 export const DEFAULT_EXPERIENCE = serializeExperienceRoles(['מודד זמן', 'שופט פניות']);
+
+// עמדה במפה שמאיישים בלי שופט/ת: בלי שם, ולא נספרת לאף אחד/ת
+export const VOLUNTEER_LABEL = 'מתנדב מהקהל';
