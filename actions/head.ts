@@ -157,6 +157,7 @@ export async function assignPosition(input: {
   judgeId: string | null;
   volunteer?: boolean; // מתנדב מהקהל: העמדה מאוישת בלי שופט/ת
   role: string;
+  extra?: string[]; // עמדות פנויות נוספות לאותו/ה שופט/ת, כל אחת בתפקיד הרגיל שלה
 }): Promise<ActionResult> {
   return run(async () => {
     const { competitionId, sessionId, positionId, role } = input;
@@ -182,11 +183,31 @@ export async function assignPosition(input: {
       if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
     }
 
-    await prisma.assignment.upsert({
-      where: { competitionId_sessionId_positionId: { competitionId, sessionId, positionId } },
-      update: { judgeId, role, positionLabel: pos.label, assignedById: me.id },
-      create: { competitionId, sessionId, positionId, positionLabel: pos.label, role, judgeId, assignedById: me.id },
-    });
+    const extraIds = new Set(judgeId && Array.isArray(input.extra) ? input.extra.map(String) : []);
+    extraIds.delete(positionId);
+    const extra = layout!.positions.filter((p) => extraIds.has(p.id));
+    if (extra.length !== extraIds.size) throw new UserError('העמדה לא נמצאה');
+    if (extra.length) {
+      // לא דורסים עמדה שמישהו אחר כבר משובץ בה
+      const taken = await prisma.assignment.findMany({ where: { competitionId, sessionId, positionId: { in: extra.map((p) => p.id) } } });
+      const other = taken.filter((a) => a.judgeId !== judgeId);
+      if (other.length) {
+        refresh(competitionId);
+        throw new UserError(`כבר אוישו בינתיים: ${other.map((a) => a.positionLabel).join(', ')}. השיבוץ לא נשמר`);
+      }
+    }
+
+    await prisma.$transaction([
+      prisma.assignment.upsert({
+        where: { competitionId_sessionId_positionId: { competitionId, sessionId, positionId } },
+        update: { judgeId, role, positionLabel: pos.label, assignedById: me.id },
+        create: { competitionId, sessionId, positionId, positionLabel: pos.label, role, judgeId, assignedById: me.id },
+      }),
+      prisma.assignment.createMany({
+        data: extra.map((p) => ({ competitionId, sessionId, positionId: p.id, positionLabel: p.label, role: p.defaultRole, judgeId, assignedById: me.id })),
+        skipDuplicates: true,
+      }),
+    ]);
     refresh(competitionId);
     return 'השיבוץ נשמר';
   });

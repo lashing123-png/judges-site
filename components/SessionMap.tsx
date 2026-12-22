@@ -47,15 +47,21 @@ export default function SessionMap(props: {
   const [judge, setJudge] = useState('');
   const [role, setRole] = useState('');
   const [err, setErr] = useState('');
+  const [extra, setExtra] = useState<string[]>([]); // עמדות נוספות לאותו/ה שופט/ת, בשמירה אחת
   const [pending, start] = useTransition();
   // אותו/ה שופט/ת יכול/ה להיות משובץ/ת בכמה עמדות באותה הצגה, בלי הגבלה. מציגים רק לידיעה בכמה עמדות אחרות
   const otherSpots = (judgeId: string) => Object.entries(assigned).filter(([pos, a]) => a.judgeId === judgeId && pos !== open?.id).length;
   const spotsLabel = (n: number) => (n === 1 ? 'משובץ/ת בעוד עמדה' : `משובץ/ת בעוד ${n} עמדות`);
 
+  // שאר העמדות במפה, מודדי הזמנים בסוף כי הם רבים
+  const isTimer = (p: Position) => p.id.startsWith('timer-');
+  const others = positions.filter((p) => p.id !== open?.id).sort((a, b) => Number(isTimer(a)) - Number(isTimer(b)));
+
   function pick(p: Position) {
     const a = assigned[p.id];
     setJudge(a ? a.judgeId ?? VOLUNTEER : '');
     setRole(a?.role ?? p.defaultRole);
+    setExtra([]);
     setErr('');
     setOpen(p);
   }
@@ -70,6 +76,7 @@ export default function SessionMap(props: {
         judgeId: clear || judge === VOLUNTEER ? null : judge || null,
         volunteer: !clear && judge === VOLUNTEER,
         role,
+        extra: clear || judge === VOLUNTEER ? [] : extra,
       });
       if (!r.ok) setErr(r.message);
       else {
@@ -155,8 +162,31 @@ export default function SessionMap(props: {
                       (otherSpots(j.id) > 0 ? ` (${spotsLabel(otherSpots(j.id))})` : ''),
                   }))}
                 />
-                <div className="small muted" style={{ marginTop: 4 }}>★ = הסמכה לתפקיד לפי כרטיס השופט/ת. אפשר לשבץ את אותו שופט/ת בכמה עמדות שרוצים.</div>
+                <div className="small muted" style={{ marginTop: 4 }}>★ = הסמכה לתפקיד לפי כרטיס השופט/ת.</div>
               </>
+            )}
+            {judge && judge !== VOLUNTEER && (
+              <fieldset style={{ border: 0, padding: 0, margin: '16px 0 0' }}>
+                <legend className="lbl">תפקידים נוספים לאותו/ה שופט/ת{extra.length > 0 && ` (נבחרו ${extra.length})`}</legend>
+                <div className="small muted" style={{ marginBottom: 6 }}>אפשר לסמן כמה שרוצים, למשל גם סגנון וגם מסלול.</div>
+                <div className="stack extra-spots">
+                  {others.map((p) => {
+                    const a = assigned[p.id];
+                    const mine = a?.judgeId === judge;
+                    return (
+                      <label key={p.id} className={`opt ${mine || extra.includes(p.id) ? 'on' : ''}`} style={a ? { opacity: 0.65, cursor: 'default' } : undefined}>
+                        <input
+                          type="checkbox"
+                          disabled={!!a}
+                          checked={mine || (!a && extra.includes(p.id))}
+                          onChange={(e) => setExtra((x) => (e.target.checked ? [...x, p.id] : x.filter((id) => id !== p.id)))}
+                        />
+                        <span>{p.label}{a && <span className="small muted"> · {mine ? 'כבר משובץ/ת כאן' : a.name}</span>}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
             )}
             {err && <div className="msg err">{err}</div>}
             <div className="row" style={{ marginTop: 18, justifyContent: 'flex-end' }}>

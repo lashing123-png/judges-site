@@ -98,6 +98,7 @@ textarea.jud-input{resize:vertical}
 tr.row-active td{background:var(--primary-tint)}
 .modal-ov{position:fixed;inset:0;background:rgba(10,25,28,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--surface);color:var(--ink);border-radius:14px;padding:20px;width:min(460px,94vw);max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.extra-spots{gap:6px;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
 #toast{position:fixed;bottom:18px;inset-inline:0;display:flex;justify-content:center;pointer-events:none;z-index:80}
 #toast .t{background:var(--primary-deep);color:#fff;padding:10px 16px;border-radius:8px;font-size:13.5px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 #toast .t.err{background:var(--lock);color:#fff}
