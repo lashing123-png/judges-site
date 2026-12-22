@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import JudgeSelect from './JudgeSelect';
 
-type Comp = { id: string; name: string; location: string; days: string[] };
+type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[] };
+type Judge = { id: string; name: string; email: string; extra?: string };
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const WEEK = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -11,14 +13,29 @@ const show = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}
 const lastOf = (ym: string) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
 const addMonth = (ym: string, n: number) => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 7);
 
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function download(file: File) {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 // דוח החזרי נסיעה: בחירת טווח בלוח שנה, התחרויות שבטווח, וכתובת לכל בריכה
-export default function TravelReport({ comps, today, focus }: { comps: Comp[]; today: string; focus?: string }) {
+export default function TravelReport({ comps, judges, today, focus }: { comps: Comp[]; judges: Judge[]; today: string; focus?: string }) {
   const f = comps.find((c) => c.id === focus);
   const [month, setMonth] = useState((f?.days[0] ?? today).slice(0, 7));
   const [from, setFrom] = useState(f?.days[0] ?? '');
   const [to, setTo] = useState(f?.days[f.days.length - 1] ?? '');
   const [off, setOff] = useState(() => new Set(f ? comps.filter((c) => c.id !== f.id).map((c) => c.id) : []));
   const [venues, setVenues] = useState<Record<string, string>>({});
+  const [judgeId, setJudgeId] = useState('');
+  const [busy, setBusy] = useState(false);
+  // key: הבחירה שעבורה הוכן הקובץ. כל שינוי בבחירה מסתיר אותו, כדי שלא יישלח קובץ ישן
+  const [result, setResult] = useState<{ key: string; file?: File; error?: string } | null>(null);
 
   const range = (a: string, b: string) => {
     setFrom(a);
@@ -31,12 +48,45 @@ export default function TravelReport({ comps, today, focus }: { comps: Comp[]; t
   const end = to || from;
   const inRange = from ? comps.filter((c) => c.days.some((d) => d >= from && d <= end)) : [];
   const chosen = inRange.filter((c) => !off.has(c.id));
+  const inChosen = new Set(chosen.flatMap((c) => c.judgeIds));
+  const options = judges.filter((j) => inChosen.has(j.id));
+  const judge = options.find((j) => j.id === judgeId);
+  const key = JSON.stringify([from, end, judge?.id, chosen.map((c) => [c.id, venues[c.id] ?? c.location])]);
+  const ready = result?.key === key ? result : null;
+
+  // דוח כללי יורד ישירות. דוח לשופט/ת אחד/ת מוכן קודם בעמוד, כי הדפדפן מאפשר שיתוף רק מיד אחרי לחיצה
+  async function prepare(e: FormEvent<HTMLFormElement>) {
+    if (!judge) return;
+    e.preventDefault();
+    const qs = new URLSearchParams(new FormData(e.currentTarget) as unknown as Record<string, string>);
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/export/travel?${qs}`);
+      if (!res.ok) {
+        const error = res.status === 404 || res.status === 400 ? await res.text() : 'לא הצלחנו להכין את הקובץ. כדאי לרענן את העמוד ולנסות שוב.';
+        setResult({ key, error });
+        return;
+      }
+      const name = decodeURIComponent(res.headers.get('Content-Disposition')?.split("''")[1] ?? 'travel.xlsx');
+      setResult({ key, file: new File([await res.blob()], name, { type: XLSX_TYPE }) });
+    } catch {
+      setResult({ key, error: 'לא הצלחנו להכין את הקובץ. כדאי לבדוק את החיבור ולנסות שוב.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+  const period = from === end ? show(from) : `${show(from)} עד ${show(end)}`;
+  const subject = `דוח החזר נסיעות ${from ? period : ''}`;
+  const text = `שלום ${judge?.name ?? ''},\nמצורף דוח החזר הנסיעות שלך: ${from ? period : ''}.`;
+  const canShare = (file: File) => typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+
   const byDay = new Map<string, string[]>();
   for (const c of comps) for (const d of c.days) if (d.startsWith(month)) byDay.set(d, [...(byDay.get(d) ?? []), c.name]);
   const lead = new Date(month + '-01T12:00:00Z').getUTCDay();
 
   return (
-    <form method="get" action="/api/export/travel">
+    <form method="get" action="/api/export/travel" onSubmit={prepare}>
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="to" value={end} />
       <div className="travel-grid">
@@ -119,7 +169,40 @@ export default function TravelReport({ comps, today, focus }: { comps: Comp[]; t
               </div>
             </>
           )}
-          <button className="jud-btn-primary" type="submit" style={{ marginTop: 14 }} disabled={!chosen.length}>יצירת דוח החזרי נסיעה (Excel)</button>
+          {options.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div className="lbl">דוח לשופט/ת אחד/ת (לא חובה)</div>
+              <JudgeSelect name="judge" judges={options} value={judge?.id ?? ''} onChange={setJudgeId} emptyLabel="כל השופטים" />
+            </div>
+          )}
+          <button className="jud-btn-primary" type="submit" style={{ marginTop: 14 }} disabled={!chosen.length || busy}>
+            {busy ? 'מכין את הקובץ...' : judge ? `הכנת הדוח של ${judge.name}` : 'יצירת דוח החזרי נסיעה (Excel)'}
+          </button>
+          <div role="status">
+            {ready?.error && <div className="notice info" style={{ marginTop: 12 }}>{ready.error}</div>}
+            {ready?.file && judge && (
+              <div className="notice info" id="send" style={{ marginTop: 12, display: 'block' }}>
+                <strong>הדוח של {judge.name} מוכן</strong>
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  {canShare(ready.file) && (
+                    <button type="button" className="jud-btn-primary" onClick={() => navigator.share({ files: [ready.file!], title: subject, text }).catch(() => {})}>שליחת הקובץ (וואטסאפ, מייל ועוד)</button>
+                  )}
+                  <button
+                    type="button"
+                    className="jud-btn-ghost"
+                    onClick={() => {
+                      download(ready.file!);
+                      window.location.href = `mailto:${encodeURIComponent(judge.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+                    }}
+                  >
+                    הורדה ופתיחת מייל לשופט/ת
+                  </button>
+                  <button type="button" className="jud-btn-ghost" onClick={() => download(ready.file!)}>הורדה בלבד</button>
+                </div>
+                <p className="small muted" style={{ marginTop: 8 }}>בפתיחת מייל הנמען והנוסח כבר מלאים, ואת הקובץ שירד צריך לצרף ידנית.</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </form>

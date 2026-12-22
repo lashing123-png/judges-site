@@ -13,7 +13,8 @@ export const maxDuration = 300;
 
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 
-// דוח החזרי נסיעה לטווח תאריכים: ?from=&to=&c=<תחרות>&venue_<תחרות>=<כתובת הבריכה>
+// דוח החזרי נסיעה לטווח תאריכים: ?from=&to=&c=<תחרות>&venue_<תחרות>=<כתובת הבריכה>&judge=<שופט/ת, לא חובה>
+// עם judge הקובץ מיועד לשליחה, ולכן כל הגיליונות בו כוללים רק את אותו/ה שופט/ת
 // כולל כתובות מגורים, ולכן אדמינים בלבד
 export async function GET(req: Request) {
   const user = await getCurrentUser();
@@ -24,11 +25,12 @@ export async function GET(req: Request) {
   const from = q.get('from');
   const to = q.get('to');
   const ids = q.getAll('c');
+  const judgeId = q.get('judge') || null;
   if (!isDay(from) || !isDay(to) || from > to || !ids.length) return new Response('יש לבחור תאריכים ותחרות אחת לפחות', { status: 400 });
 
   // מי שסומן/ה "לא הגיע/ה" לא מקבל/ת החזר
   const all = sortByJudgeName(
-    await prisma.registration.findMany({ where: { competitionId: { in: ids }, noShow: false }, include: { judge: true, competition: true } }),
+    await prisma.registration.findMany({ where: { competitionId: { in: ids }, noShow: false, ...(judgeId && { judgeId }) }, include: { judge: true, competition: true } }),
   );
 
   // תחרות ליגה: החזר רק למי שהוגדר/ה שופט/ת ראשי/ת בה, בשיבוץ האדמין או בתפקיד שופט/ת ראשי/ת במפת הבריכה
@@ -64,6 +66,8 @@ export async function GET(req: Request) {
       return { ...g, judge: g.regs[0].judge, notes: t.notes, days: t.days.filter((d) => d.day >= from && d.day <= to) };
     })
     .filter((g) => g.days.length);
+  if (judgeId && !legs.length)
+    return new Response(skipped.length ? 'אין החזר לשופט/ת בבחירה הזאת: בתחרות ליגה ההחזר הוא רק לשופט/ת ראשי/ת.' : 'אין לשופט/ת ימי השתתפות בתאריכים ובתחרויות שנבחרו.', { status: 404 });
 
   const byVenue = new Map<string, Map<string, Distance>>();
   for (const venue of new Set(legs.map((l) => l.venue)))
@@ -96,11 +100,12 @@ export async function GET(req: Request) {
     };
   });
 
+  const who = judgeId ? `${rows[0].name.replace(/[\\/:*?"<>|]/g, '-').trim().replace(/\s+/g, '_')}_` : '';
   const buf = XLSX.write(travelWorkbook(rows, skipped), { type: 'buffer', bookType: 'xlsx' }) as Buffer;
   return new Response(new Uint8Array(buf), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`החזרי_נסיעה_${from}_עד_${to}.xlsx`)}`,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`החזרי_נסיעה_${who}${from}_עד_${to}.xlsx`)}`,
       'Cache-Control': 'no-store',
     },
   });
