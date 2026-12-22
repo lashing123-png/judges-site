@@ -72,17 +72,33 @@ export async function toggleNoShow(_p: ActionResult, fd: FormData): Promise<Acti
   });
 }
 
-export async function deleteRegistration(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+// הסרת שופט/ת מהצגה אחת בלבד: שאר ההצגות והשיבוצים בהן נשארים.
+// ההרשמה כולה נמחקת רק כשלא נשארה אף הצגה (רשימה ריקה פירושה "כל התחרות", ולכן אסור להשאיר אותה ריקה)
+export async function removeFromSession(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const competitionId = str(fd, 'competitionId');
     const judgeId = str(fd, 'judgeId');
+    const sessionId = str(fd, 'sessionId');
     await assertManage(competitionId);
-    await prisma.$transaction([
-      prisma.assignment.deleteMany({ where: { competitionId, judgeId } }),
-      prisma.registration.deleteMany({ where: { competitionId, judgeId } }),
-    ]);
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId }, select: { sessions: true } });
+    if (!comp) throw new UserError('התחרות לא נמצאה');
+    if (!mapSessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
+    const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
+    if (!reg || !regCovers(reg.sessions, sessionId)) throw new UserError('השופט/ת כבר לא רשום/ה להצגה זו');
+    const left = sessionsOf(comp.sessions).map((s) => s.id).filter((id) => id !== sessionId && regCovers(reg.sessions, id));
+    // התנאי על sessions מונע דריסה של שינוי שנעשה באותו רגע: בלי התאמה שתי הפעולות מתבטלות יחד
+    const where = { id: reg.id, sessions: { equals: reg.sessions } };
+    try {
+      await prisma.$transaction([
+        left.length ? prisma.registration.update({ where, data: { sessions: left } }) : prisma.registration.delete({ where }),
+        prisma.assignment.deleteMany({ where: { competitionId, judgeId, sessionId } }),
+      ]);
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2025') throw new UserError('ההרשמה השתנתה בינתיים. יש לרענן ולנסות שוב');
+      throw e;
+    }
     refresh(competitionId);
-    return 'ההרשמה נמחקה';
+    return left.length ? 'השופט/ת הוסר/ה מההצגה' : 'השופט/ת הוסר/ה מהתחרות';
   });
 }
 

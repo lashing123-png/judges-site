@@ -15,7 +15,7 @@ import JudgeName from '@/components/JudgeName';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
-import { addNote, addWalkIn, clearSessionAssignments, deleteRegistration, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
+import { addNote, addWalkIn, clearSessionAssignments, removeFromSession, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -67,12 +67,13 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   const byName = (a: (typeof regs)[number], b: (typeof regs)[number]) => compareNames(a.judge, b.judge);
 
   // טבלת נוכחות לכל הצגה, עם עמודת שיבוץ במפה
-  const attendance = (list: typeof regs, sessAssigns: typeof assigns) => (
+  const attendance = (list: typeof regs, sessAssigns: typeof assigns, s: { id: string; label: string }) => (
     <div className="tblwrap" data-attendance>
       <table className="jud-table cards">
         <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ במפה</th><th>נוכחות</th></tr></thead>
         <tbody>
           {list.map((r) => {
+            const others = sessions.filter((x) => x.id !== s.id && regCovers(r.sessions, x.id)).length;
             const spots = sessAssigns.filter((x) => x.judgeId === r.judgeId).map((x) => x.positionLabel);
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
@@ -88,7 +89,18 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                       <input type="hidden" name="competitionId" value={comp.id} />
                       <input type="hidden" name="judgeId" value={r.judgeId} />
                     </Form>
-                    <Form action={deleteRegistration} submit="מחיקה" submitClass="jud-btn-ghost sm danger" confirm={`למחוק את ההרשמה של ${fullName(r.judge)}? השיבוצים שלו/ה במפה יפונו.`} inline>
+                    <Form
+                      action={removeFromSession}
+                      submit={sessions.length > 0 ? 'הסרה מההצגה' : 'מחיקה'}
+                      submitClass="jud-btn-ghost sm danger"
+                      confirm={
+                        others > 0
+                          ? `להסיר את ${fullName(r.judge)} מההצגה "${s.label}" בלבד? ההרשמה והשיבוצים בשאר ההצגות (${others}) יישארו.`
+                          : `${sessions.length > 0 ? 'זו ההצגה היחידה שנותרה בהרשמה. ' : ''}להסיר את ${fullName(r.judge)} מהתחרות? השיבוצים שלו/ה במפה יפונו.`
+                      }
+                      inline
+                    >
+                      <input type="hidden" name="sessionId" value={s.id} />
                       <input type="hidden" name="competitionId" value={comp.id} />
                       <input type="hidden" name="judgeId" value={r.judgeId} />
                     </Form>
@@ -251,7 +263,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               {s.label} {s.datetime && !s.id.startsWith('isr-') && <span className="small muted jud-mono" style={{ fontWeight: 400 }}>{fmtDateTime(s.datetime)}</span>}
             </h3>
             <h4 className="jud-heading h4" style={{ margin: '0 0 10px' }}>{sessions.length > 0 ? 'נוכחות בהצגה זו' : `שופטים רשומים לתחרות (${regs.length})`}</h4>
-            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns)}
+            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns, s)}
             <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>שיבוץ במפה</h4>
             {layout ? (
               <SessionMap competitionId={comp.id} sessionId={s.id} title={s.label} positions={layout.positions} laneCount={layout.laneCount} assigned={assigned} present={present} stats={stats} />
