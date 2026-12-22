@@ -23,6 +23,20 @@ export default async function AdminUsers() {
   return (
     <div className="stack">
       <div className="card">
+        <h3 className="jud-heading h3" style={{ marginBottom: 10 }}>יצירת חשבון ע״י מנהל/ת</h3>
+        <p className="small muted" style={{ marginBottom: 12 }}>נוצר חשבון פעיל עם סיסמה זמנית שמוצגת פעם אחת. יש להעביר אותה לשופט/ת, והוא/היא יכול/ה להחליף אותה בעמוד הכרטיס.</p>
+        <Form action={createUser} submit="יצירת חשבון" className="stack" resetOnOk>
+          <div className="grid3">
+            <div><label className="lbl">שם פרטי</label><input className="jud-input" name="firstName" required /></div>
+            <div><label className="lbl">שם משפחה</label><input className="jud-input" name="lastName" required /></div>
+            <div><label className="lbl">מייל</label><input className="jud-input" type="email" dir="ltr" name="email" required /></div>
+            <div><label className="lbl">אגודה</label><input className="jud-input" name="club" /></div>
+            <div><label className="lbl">טלפון</label><input className="jud-input jud-mono" name="phone" /></div>
+          </div>
+        </Form>
+      </div>
+
+      <div className="card">
         <h2 className="jud-heading h2" style={{ marginBottom: 10 }}>בקשות הרשמה ממתינות ({pending.length})</h2>
         {pending.length === 0 ? (
           <div className="muted small">אין בקשות ממתינות.</div>
@@ -76,20 +90,6 @@ export default async function AdminUsers() {
           היסטוריית השיבוצים מלפני האתר (מגיליון &quot;שופטי שחייה - תחרויות&quot;). מוצגת בכרטיס כל שופט/ת, נספרת בדוח הכללי, ומשמשת להמלצות בשיבוץ.
         </p>
         <ImportHistoryForm current={historyCounts} />
-      </div>
-
-      <div className="card">
-        <h3 className="jud-heading h3" style={{ marginBottom: 10 }}>יצירת חשבון ע״י מנהל/ת</h3>
-        <p className="small muted" style={{ marginBottom: 12 }}>נוצר חשבון פעיל עם סיסמה זמנית שמוצגת פעם אחת. יש להעביר אותה לשופט/ת, והוא/היא יכול/ה להחליף אותה בעמוד הכרטיס.</p>
-        <Form action={createUser} submit="יצירת חשבון" className="stack" resetOnOk>
-          <div className="grid3">
-            <div><label className="lbl">שם פרטי</label><input className="jud-input" name="firstName" required /></div>
-            <div><label className="lbl">שם משפחה</label><input className="jud-input" name="lastName" required /></div>
-            <div><label className="lbl">מייל</label><input className="jud-input" type="email" dir="ltr" name="email" required /></div>
-            <div><label className="lbl">אגודה</label><input className="jud-input" name="club" /></div>
-            <div><label className="lbl">טלפון</label><input className="jud-input jud-mono" name="phone" /></div>
-          </div>
-        </Form>
       </div>
     </div>
   );
