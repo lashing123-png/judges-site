@@ -1,10 +1,17 @@
 // תפקידי שופט/ת ראשי/ת במפת הבריכה
 export const HEAD_ROLES = ['שופט/ת ראשי/ת', 'שופט/ת ראשי/ת ומזניק/ה'];
 
+// תפקידי חניכה: עמדות נפרדות בצבע אחר. נספרים בנפרד, ולא מקנים מעמד של שופט/ת ראשי/ת (למשל בהחזר נסיעות בליגה)
+export const HEAD_TRAINEE = 'שופט/ת ראשי/ת בחניכה';
+export const STARTER_TRAINEE = 'מזניק/ה בחניכה';
+export const isTraineeRole = (role: string) => role === HEAD_TRAINEE || role === STARTER_TRAINEE;
+
 export const ROLE_OPTIONS = [
   'שופט/ת ראשי/ת',
   'מזניק/ה',
   'שופט/ת ראשי/ת ומזניק/ה',
+  HEAD_TRAINEE,
+  STARTER_TRAINEE,
   'סגנון',
   'הצבות',
   'מודד/ת זמנים',
@@ -27,7 +34,7 @@ export const EXPERIENCE_ROLES = [
   'מזניק מחוזי',
   'מזניק ארצי',
   'מזניק בינ"ל',
-  'שופט בחניכה', // סימון בלבד: לא הסמכה לתפקיד במפה ולא הרשאה
+  'שופט בחניכה', // לא הסמכה לתפקיד רגיל ולא הרשאה: רק המלצה לעמדות החניכה במפה
 ];
 
 // תפקידים בגיליון ההיסטוריה -> תפקידי האתר
@@ -65,6 +72,8 @@ const ROLE_CERTS: Record<string, string[][]> = {
   'פניות': [['שופט פניות']],
   'שופט/ת פניות ראשי': [['שופט פניות']],
   'שופט זמן ראשי ודירוג': [['מודד זמן']],
+  [HEAD_TRAINEE]: [['שופט בחניכה']],
+  [STARTER_TRAINEE]: [['שופט בחניכה']],
 };
 export const isCertifiedFor = (role: string, certs: string[]) => {
   const groups = ROLE_CERTS[role];

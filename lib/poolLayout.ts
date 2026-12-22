@@ -1,3 +1,5 @@
+import { HEAD_TRAINEE, STARTER_TRAINEE } from './constants';
+
 export type Position = { id: string; label: string; defaultRole: string; x: number; y: number };
 
 // גאומטריית הבריכה במערכת קואורדינטות של 1000x780 (כמו בפרוטוטייפ)
@@ -17,7 +19,7 @@ export function laneTimers(n: number): Position[] {
 }
 
 // תבנית ברירת מחדל לפי מספר המסלולים (המיקומים אושרו בפרוטוטייפ של 10 מסלולים).
-// בכל בריכה: 2 מזניקים, 2 שופטים ראשיים, 4 שופטי סגנון (שניים בכל צד), שופט זמן ראשי ודירוג, 2 מציבים,
+// בכל בריכה: 2 מזניקים, 2 שופטים ראשיים, מזניק/ה ושופט/ת ראשי/ת בחניכה (אחד/ת מכל אחד), 4 שופטי סגנון (שניים בכל צד), שופט זמן ראשי ודירוג, 2 מציבים,
 // שופט/ת פניות ראשי/ת, 2 רזרבות, ומודד/ת זמנים בשני צדי כל מסלול (a = צד זינוק, b = צד פניות)
 export function defaultPositions(n = 10): Position[] {
   return [
@@ -25,6 +27,8 @@ export function defaultPositions(n = 10): Position[] {
     { id: 'starter-2', label: 'מזניק/ה (2)', defaultRole: 'מזניק/ה', x: 280, y: 640 },
     { id: 'referee-1', label: 'שופט/ת ראשי/ת (1)', defaultRole: 'שופט/ת ראשי/ת', x: 330, y: 640 },
     { id: 'referee-2', label: 'שופט/ת ראשי/ת (2)', defaultRole: 'שופט/ת ראשי/ת', x: 380, y: 640 },
+    { id: 'starter-trainee', label: STARTER_TRAINEE, defaultRole: STARTER_TRAINEE, x: 180, y: 640 },
+    { id: 'referee-trainee', label: HEAD_TRAINEE, defaultRole: HEAD_TRAINEE, x: 430, y: 640 },
     { id: 'chief-timer', label: 'שופט זמן ראשי ודירוג', defaultRole: 'שופט זמן ראשי ודירוג', x: 230, y: 700 },
     { id: 'reserve', label: 'רזרבה (1)', defaultRole: 'רזרבה', x: 330, y: 700 },
     { id: 'reserve-2', label: 'רזרבה (2)', defaultRole: 'רזרבה', x: 380, y: 700 },

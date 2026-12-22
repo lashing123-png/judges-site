@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type PointerEvent } from 'react';
+import { isTraineeRole } from '@/lib/constants';
 import { POOL, laneNumber, laneY, type Position } from '@/lib/poolLayout';
 
 export type AssignedInfo = { initials: string; name: string };
@@ -95,7 +96,7 @@ export default function PoolMap({
           return (
             <g
               key={p.id}
-              className={`jud-map-marker ${draggable ? 'drag' : onPick ? '' : 'ro'} ${active ? 'active' : ''}`}
+              className={`jud-map-marker ${isTraineeRole(p.defaultRole) ? 'trainee' : ''} ${draggable ? 'drag' : onPick ? '' : 'ro'} ${active ? 'active' : ''}`}
               onClick={onPick ? () => onPick(p) : undefined}
               onPointerDown={
                 draggable

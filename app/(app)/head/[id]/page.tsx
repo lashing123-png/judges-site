@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
 import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionDayFilter, sessionsOf, sortByName } from '@/lib/utils';
-import { isOffMap, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
+import { isOffMap, isTraineeRole, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
@@ -75,15 +75,16 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         <tbody>
           {list.map((r) => {
             const others = sessions.filter((x) => x.id !== s.id && regCovers(r.sessions, x.id)).length;
-            const spots = sessAssigns.filter((x) => x.judgeId === r.judgeId).map((x) => x.positionLabel);
+            const spots = sessAssigns.filter((x) => x.judgeId === r.judgeId);
+            const trainee = spots.some((x) => isTraineeRole(x.role));
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
-                  <JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
+                  <span className={trainee ? 'trainee-name' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 <td><Phone value={r.judge.phone} /></td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
-                <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ —'}</td>
+                <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : undefined}>{x.positionLabel}</div>) : '— טרם שובץ —'}</td>
                 <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>

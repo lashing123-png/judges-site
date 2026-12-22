@@ -1,7 +1,7 @@
 :root{
   --bg:#F5F4EF;--surface:#FFFFFF;--ink:#122629;--ink-soft:#4B6166;
   --primary:#0F3D46;--primary-deep:#0A2A30;--primary-tint:#E3EEEF;--link:#0F3D46;
-  --accent:#B8863B;--accent-tint:#F4E9D6;--line:#D8DED9;
+  --trainee:#7A3FC0;--accent:#B8863B;--accent-tint:#F4E9D6;--line:#D8DED9;
   --lock:#8C4A3A;--lock-tint:#F1E3DE;--ok:#3C6E52;--ok-tint:#E4EFE7;
   --pool:#BFE0E6;--pool-bg:#EAF4F1;--header:#0F3D46;--on-primary:#FFFFFF;--on-accent:#FFFFFF;--input-bg:#FFFFFF;
 }
@@ -9,7 +9,7 @@
   :root:not([data-theme="light"]){
     --bg:#0C1416;--surface:#142125;--ink:#E4ECEC;--ink-soft:#9AB0B3;
     --primary:#2A7B88;--primary-deep:#1F6470;--primary-tint:#1B3439;--link:#7CC3CF;
-    --accent:#D2A24F;--accent-tint:#332A17;--line:#2A3C40;
+    --trainee:#B992EC;--accent:#D2A24F;--accent-tint:#332A17;--line:#2A3C40;
     --lock:#E39A86;--lock-tint:#3A2621;--ok:#7CC29A;--ok-tint:#1B3325;
     --pool:#1E4A55;--pool-bg:#0F2226;--header:#0A2A30;--on-primary:#FFFFFF;--on-accent:#0C1416;--input-bg:#0F1C1F;
   }
@@ -17,7 +17,7 @@
 :root[data-theme="dark"]{
   --bg:#0C1416;--surface:#142125;--ink:#E4ECEC;--ink-soft:#9AB0B3;
   --primary:#2A7B88;--primary-deep:#1F6470;--primary-tint:#1B3439;--link:#7CC3CF;
-  --accent:#D2A24F;--accent-tint:#332A17;--line:#2A3C40;
+  --trainee:#B992EC;--accent:#D2A24F;--accent-tint:#332A17;--line:#2A3C40;
   --lock:#E39A86;--lock-tint:#3A2621;--ok:#7CC29A;--ok-tint:#1B3325;
   --pool:#1E4A55;--pool-bg:#0F2226;--header:#0A2A30;--on-primary:#FFFFFF;--on-accent:#0C1416;--input-bg:#0F1C1F;
 }
@@ -94,6 +94,13 @@ textarea.jud-input{resize:vertical}
 .mapwrap svg.draggable{touch-action:none;user-select:none}
 .jud-map-marker.drag{cursor:grab}
 .mapwrap svg.dragging,.mapwrap svg.dragging .jud-map-marker{cursor:grabbing}
+/* עמדות חניכה: סגול, ריק = בהיר, מאויש = מלא */
+.trainee .mp-dot{fill:#EFE6FB;stroke:#7A3FC0}
+.trainee .mp-dot.f{fill:#7A3FC0}
+.trainee .mp-txt{fill:#5B2A96}
+.trainee .mp-txt.f{fill:#fff}
+.trainee-name,.trainee-name *{color:var(--trainee)}
+.trainee-key{display:inline-block;width:11px;height:11px;border-radius:50%;background:#7A3FC0;vertical-align:-1px}
 .jud-map-marker.active .mp-dot{fill:var(--primary-tint);stroke-width:3.5}
 tr.row-active td{background:var(--primary-tint)}
 .modal-ov{position:fixed;inset:0;background:rgba(10,25,28,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}

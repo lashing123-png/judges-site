@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
-import { ROLE_OPTIONS, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor } from '@/lib/constants';
+import { ROLE_OPTIONS, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
 import JudgeSelect from './JudgeSelect';
 
@@ -88,12 +88,16 @@ export default function SessionMap(props: {
       <PoolMap positions={positions} laneCount={laneCount} title={title} assigned={assigned} onPick={pick} />
       <p className="small muted" style={{ marginTop: 6 }}>
         אפשר לגלול את המפה בצדדים במסך צר. הקישו על עמדה כדי לשבץ או להחליף שופט/ת.
+        {positions.some((p) => isTraineeRole(p.defaultRole)) && <> <span className="trainee-key" aria-hidden="true" /> העמדות הסגולות: שופט/ת ראשי/ת ומזניק/ה בחניכה.</>}
       </p>
       {open && (
         <div className="modal-ov" onClick={() => setOpen(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h4 className="jud-heading" style={{ fontSize: 16, marginBottom: 4 }}>{open.label}</h4>
-            <div className="small muted" style={{ marginBottom: 12 }}>{title}</div>
+            <div className="small muted" style={{ marginBottom: 12 }}>
+              {title}
+              {assigned[open.id] && <> · משובץ/ת: <b className={isTraineeRole(assigned[open.id].role) ? 'trainee-name' : undefined}>{assigned[open.id].name}</b></>}
+            </div>
             <div style={{ marginBottom: 12 }}>
               <label className="lbl">תפקיד</label>
               <select className="jud-input" value={role} onChange={(e) => setRole(e.target.value)}>
@@ -178,7 +182,7 @@ export default function SessionMap(props: {
                           checked={mine || (!a && extra.includes(p.id))}
                           onChange={(e) => setExtra((x) => (e.target.checked ? [...x, p.id] : x.filter((id) => id !== p.id)))}
                         />
-                        <span>{p.label}{a && <span className="small muted"> · {mine ? 'כבר משובץ/ת כאן' : a.name}</span>}</span>
+                        <span>{p.label}{a && <span className="small muted"> · {mine ? 'כבר משובץ/ת כאן' : <span className={isTraineeRole(a.role) ? 'trainee-name' : undefined}>{a.name}</span>}</span>}</span>
                       </label>
                     );
                   })}
