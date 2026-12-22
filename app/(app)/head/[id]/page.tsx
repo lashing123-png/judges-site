@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, mapSessionsOf, regCovers, regSessionsLabel, sessionsOf, sortByName } from '@/lib/utils';
+import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionDayFilter, sessionsOf, sortByName } from '@/lib/utils';
 import { parseExperienceRoles, VOLUNTEER_LABEL } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
@@ -17,7 +17,7 @@ import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
 import { addNote, addWalkIn, clearSessionAssignments, removeFromSession, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
-export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }> }) {
+export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
   const params = await props.params;
   const user = await requireUser();
   // בדיקת הרשאה בשרת: אדמין, או שופט/ת ראשי/ת של התחרות הזו בלבד
@@ -28,6 +28,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
 
   const layout = await layoutForCompetition(comp.poolLayoutId);
   const sessions = sessionsOf(comp.sessions);
+  const byDay = sessionDayFilter(comp, (await props.searchParams).day);
   const [regs, assigns, notes, candidates, layouts, pending] = await Promise.all([
     prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.assignment.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
@@ -246,7 +247,29 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         )}
       </div>
 
-      {mapSessionsOf(comp.sessions).map((s) => {
+      {byDay.days.length > 1 && (
+        <div className="card" id="days" style={{ scrollMarginTop: 16 }}>
+          <div className="row between" style={{ marginBottom: 10 }}>
+            <h3 className="jud-heading h3">סינון לפי יום</h3>
+            {byDay.day && (
+              <a href={`/api/export/head-report/${comp.id}?day=${byDay.day.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>הורדת הדוח ל{byDay.day.label} (Excel)</a>
+            )}
+          </div>
+          <div className="subtabs">
+            {[{ id: '', label: 'כל הימים' }, ...byDay.days].map((d) => {
+              const on = d.id === (byDay.day?.id ?? '');
+              return (
+                <Link key={d.id} href={`/head/${comp.id}${d.id ? `?day=${d.id}` : ''}`} scroll={false} className={`subtab ${on ? 'on' : ''}`} aria-current={on ? 'true' : undefined} style={{ textDecoration: 'none' }}>{d.label}</Link>
+              );
+            })}
+          </div>
+          <p className="small muted" role="status" style={{ marginTop: 10 }}>
+            {byDay.day ? `מוצגות ${byDay.sessions.length} מתוך ${sessions.length} הצגות.` : `מוצגות כל ${sessions.length} ההצגות.`}
+          </p>
+        </div>
+      )}
+
+      {byDay.sessions.map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
         const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string }> = {};

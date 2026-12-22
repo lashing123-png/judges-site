@@ -1,4 +1,4 @@
-import { iso, regCovers, sessionsOf } from './utils';
+import { iso, regCovers, sessionDay, sessionsOf } from './utils';
 
 // ימי השתתפות וזכאות להחזר נסיעה.
 // הכלל: הלוך וחזור לכל יום תחרות, בלי קשר למספר ההצגות. כשהשופט/ת לן/ה בין שני ימי השתתפות,
@@ -10,12 +10,6 @@ type Reg = { sessions: string[]; lodging: boolean; lodgingNights: string[] };
 
 const DAY_MS = 86_400_000;
 export const nextDay = (day: string) => iso(new Date(Date.parse(day + 'T12:00:00Z') + DAY_MS));
-
-function sessionDay(s: { id: string; datetime?: string }) {
-  const m = s.id.match(/^isr-(\d{4})(\d{2})(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  return s.datetime && /^\d{4}-\d{2}-\d{2}/.test(s.datetime) ? s.datetime.slice(0, 10) : null;
-}
 
 const WHOLE = { sessions: [], lodging: false, lodgingNights: [] };
 

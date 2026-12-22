@@ -33,6 +33,13 @@ export const regSessionsLabel = (regSessions: string[], sessions: Session[]) =>
 export const regStatusLabel = (r: { noShow: boolean; walkIn: boolean; viaLink: boolean }) =>
   r.noShow ? 'לא הגיע/ה' : r.walkIn ? 'הצטרפ/ה במקום' : r.viaLink ? 'נרשם/ה בקישור' : 'נרשם/ה מראש';
 
+// יום ההצגה: ממזהה ההצגה מהאיגוד (isr-YYYYMMDD) או מהתאריך שלה
+export function sessionDay(s: { id: string; datetime?: string }) {
+  const m = s.id.match(/^isr-(\d{4})(\d{2})(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  return s.datetime && /^\d{4}-\d{2}-\d{2}/.test(s.datetime) ? s.datetime.slice(0, 10) : null;
+}
+
 // ימי התחרות: מטווח התאריכים (endDate) או מההצגות (מזהה isr-YYYYMMDD או תאריך ההצגה)
 type CompDates = { date: Date; endDate?: Date | null; sessions: unknown };
 function competitionDaySet(comp: CompDates) {
@@ -59,6 +66,14 @@ const dayName = (day: string) => {
   const w = WEEKDAYS[new Date(day + 'T12:00:00Z').getUTCDay()];
   return `${w === 'שבת' ? w : `יום ${w}`} ${dayMonth(day)}`;
 };
+// סינון דוח השופט הראשי לפי יום: ימי ההצגות (הצגה בלי תאריך שייכת ליום הראשון), והיום שנבחר אם הוא קיים בתחרות
+export function sessionDayFilter(comp: CompDates, wanted?: string | null) {
+  const dayOf = (s: Session) => sessionDay(s) ?? iso(comp.date);
+  const days = [...new Set(sessionsOf(comp.sessions).map(dayOf))].sort().map((id) => ({ id, label: dayName(id) }));
+  const day = days.find((d) => d.id === wanted) ?? null;
+  return { days, day, sessions: mapSessionsOf(comp.sessions).filter((s) => !day || dayOf(s) === day.id) };
+}
+
 export function lodgingNights(comp: CompDates): { id: string; label: string }[] {
   const days = [...competitionDaySet(comp)].sort();
   const last = Date.parse(days[days.length - 1] + 'T12:00:00Z');
