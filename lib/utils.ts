@@ -66,12 +66,15 @@ const dayName = (day: string) => {
   const w = WEEKDAYS[new Date(day + 'T12:00:00Z').getUTCDay()];
   return `${w === 'שבת' ? w : `יום ${w}`} ${dayMonth(day)}`;
 };
-// סינון דוח השופט הראשי לפי יום: ימי ההצגות (הצגה בלי תאריך שייכת ליום הראשון), והיום שנבחר אם הוא קיים בתחרות
-export function sessionDayFilter(comp: CompDates, wanted?: string | null) {
-  const dayOf = (s: Session) => sessionDay(s) ?? iso(comp.date);
-  const days = [...new Set(sessionsOf(comp.sessions).map(dayOf))].sort().map((id) => ({ id, label: dayName(id) }));
-  const day = days.find((d) => d.id === wanted) ?? null;
-  return { days, day, sessions: mapSessionsOf(comp.sessions).filter((s) => !day || dayOf(s) === day.id) };
+// סינון דוח השופט הראשי לפי יום ולפי הצגה. הצגה בלי תאריך שייכת ליום הראשון.
+// בחירת הצגה קובעת גם את היום שלה; ערך שלא קיים בתחרות = בלי סינון.
+export function sessionFilter(comp: CompDates, want: { day?: string | null; session?: string | null }) {
+  const all = sessionsOf(comp.sessions).map((s) => ({ ...s, day: sessionDay(s) ?? iso(comp.date) }));
+  const days = [...new Set(all.map((s) => s.day))].sort().map((id) => ({ id, label: dayName(id) }));
+  const session = all.find((s) => s.id === want.session) ?? null;
+  const day = days.find((d) => d.id === (session?.day ?? want.day)) ?? null;
+  const inDay = all.filter((s) => !day || s.day === day.id);
+  return { days, day, session, inDay, sessions: session ? [session] : all.length ? inDay : mapSessionsOf(comp.sessions) };
 }
 
 export function lodgingNights(comp: CompDates): { id: string; label: string }[] {

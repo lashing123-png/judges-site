@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionDayFilter, sessionsOf, sortByName } from '@/lib/utils';
+import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionFilter, sessionsOf, sortByName } from '@/lib/utils';
 import { isOffMap, isTraineeRole, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
@@ -17,7 +17,7 @@ import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
 import { addNote, addOffMapRole, addWalkIn, clearSessionAssignments, removeFromSession, removeOffMapRole, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
-export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
+export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; session?: string }> }) {
   const params = await props.params;
   const user = await requireUser();
   // בדיקת הרשאה בשרת: אדמין, או שופט/ת ראשי/ת של התחרות הזו בלבד
@@ -28,7 +28,21 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
 
   const layout = await layoutForCompetition(comp.poolLayoutId);
   const sessions = sessionsOf(comp.sessions);
-  const byDay = sessionDayFilter(comp, (await props.searchParams).day);
+  const filter = sessionFilter(comp, await props.searchParams);
+  const filterQs = (day?: string, session?: string) => {
+    const q = new URLSearchParams({ ...(day && { day }), ...(session && { session }) }).toString();
+    return q && `?${q}`;
+  };
+  const filterRow = (label: string, items: { key: string; label: string; on: boolean; qs: string }[]) => (
+    <div role="group" aria-label={label} style={{ marginBottom: 10 }}>
+      <div className="lbl">{label}</div>
+      <div className="subtabs">
+        {items.map((x) => (
+          <Link key={x.key} href={`/head/${comp.id}${x.qs}`} scroll={false} className={`subtab ${x.on ? 'on' : ''}`} aria-current={x.on ? 'true' : undefined} style={{ textDecoration: 'none' }}>{x.label}</Link>
+        ))}
+      </div>
+    </div>
+  );
   const [regs, assigns, notes, candidates, layouts, pending] = await Promise.all([
     prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
     prisma.assignment.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
@@ -248,29 +262,30 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         )}
       </div>
 
-      {byDay.days.length > 1 && (
+      {sessions.length > 1 && (
         <div className="card" id="days" style={{ scrollMarginTop: 16 }}>
           <div className="row between" style={{ marginBottom: 10 }}>
-            <h3 className="jud-heading h3">סינון לפי יום</h3>
-            {byDay.day && (
-              <a href={`/api/export/head-report/${comp.id}?day=${byDay.day.id}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>הורדת הדוח ל{byDay.day.label} (Excel)</a>
+            <h3 className="jud-heading h3">סינון לפי יום והצגה</h3>
+            {(filter.session || filter.day) && (
+              <a href={`/api/export/head-report/${comp.id}${filterQs(filter.day?.id, filter.session?.id)}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>הורדת הדוח: {(filter.session ?? filter.day)!.label} (Excel)</a>
             )}
           </div>
-          <div className="subtabs">
-            {[{ id: '', label: 'כל הימים' }, ...byDay.days].map((d) => {
-              const on = d.id === (byDay.day?.id ?? '');
-              return (
-                <Link key={d.id} href={`/head/${comp.id}${d.id ? `?day=${d.id}` : ''}`} scroll={false} className={`subtab ${on ? 'on' : ''}`} aria-current={on ? 'true' : undefined} style={{ textDecoration: 'none' }}>{d.label}</Link>
-              );
-            })}
-          </div>
-          <p className="small muted" role="status" style={{ marginTop: 10 }}>
-            {byDay.day ? `מוצגות ${byDay.sessions.length} מתוך ${sessions.length} הצגות.` : `מוצגות כל ${sessions.length} ההצגות.`}
+          {filter.days.length > 1 &&
+            filterRow('יום', [
+              { key: 'all', label: 'כל הימים', on: !filter.day, qs: '' },
+              ...filter.days.map((d) => ({ key: d.id, label: d.label, on: d.id === filter.day?.id, qs: filterQs(d.id) })),
+            ])}
+          {filterRow('הצגה', [
+            { key: 'all', label: 'כל ההצגות', on: !filter.session, qs: filter.days.length > 1 ? filterQs(filter.day?.id) : '' },
+            ...filter.inDay.map((s) => ({ key: s.id, label: s.label, on: s.id === filter.session?.id, qs: filterQs(s.day, s.id) })),
+          ])}
+          <p className="small muted" role="status">
+            {filter.sessions.length < sessions.length ? `${filter.sessions.length === 1 ? 'מוצגת הצגה אחת' : `מוצגות ${filter.sessions.length}`} מתוך ${sessions.length} הצגות.` : `מוצגות כל ${sessions.length} ההצגות.`}
           </p>
         </div>
       )}
 
-      {byDay.sessions.map((s) => {
+      {filter.sessions.map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
         const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string }> = {};

@@ -1,11 +1,11 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, lodgingLabel, mapSessionsOf, regCovers, regStatusLabel, regSessionsLabel, sessionDayFilter, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, lodgingLabel, mapSessionsOf, regCovers, regStatusLabel, regSessionsLabel, sessionFilter, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import { VOLUNTEER_LABEL } from '@/lib/constants';
 import { fmtDate } from '@/components/DateText';
 
-// ?day=YYYY-MM-DD: רק ההצגות, השופטים, השיבוצים וההערות של אותו יום.
+// ?day=YYYY-MM-DD או ?session=<הצגה>: רק ההצגות, השופטים והשיבוצים שלהם, וההערות שנכתבו באותו יום.
 // דוח שופט ראשי לתחרות: סיכום, נוכחות, שיבוצים במפה לפי הצגה, והערות. אדמין או שופט/ת ראשי/ת של התחרות בלבד.
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const params = await ctx.params;
@@ -15,7 +15,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
   const comp = await prisma.competition.findUnique({ where: { id: params.id }, include: { headJudges: { include: { judge: true } } } });
   if (!comp) return new Response('Not found', { status: 404 });
-  const { day, sessions: shown } = sessionDayFilter(comp, new URL(req.url).searchParams.get('day'));
+  const q = new URL(req.url).searchParams;
+  const { day, session, sessions: shown } = sessionFilter(comp, { day: q.get('day'), session: q.get('session') });
   const sessions = day ? shown : sessionsOf(comp.sessions);
   const [allRegs, allAssigns, allNotes] = await Promise.all([
     prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } }),
@@ -30,7 +31,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const summary = [
     ['תחרות', comp.name],
     ['תאריך', fmtDate(comp.date, comp.endDate)],
-    ...(day ? [['הדוח ליום', day.label]] : []),
+    ...(session ? [['הדוח להצגה', session.label]] : day ? [['הדוח ליום', day.label]] : []),
     ['מיקום', comp.location],
     ['תחרות ליגה', comp.isLeague ? 'כן' : 'לא'],
     ['שופטים ראשיים', sortByJudgeName(comp.headJudges).map((h) => fullName(h.judge)).join(', ')],
@@ -80,7 +81,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   return new Response(new Uint8Array(buf), {
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`דוח_שופט_ראשי_${comp.name}${day ? `_${day.id}` : ''}.xlsx`)}`,
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(`דוח_שופט_ראשי_${comp.name}${session ? `_${session.label.replace(/[\\/:*?"<>|]/g, '-')}` : day ? `_${day.id}` : ''}.xlsx`)}`,
     },
   });
 }
