@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { requireUser, canManage } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
 import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionDayFilter, sessionsOf, sortByName } from '@/lib/utils';
-import { parseExperienceRoles, VOLUNTEER_LABEL } from '@/lib/constants';
+import { isOffMap, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
@@ -15,7 +15,7 @@ import JudgeName from '@/components/JudgeName';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
-import { addNote, addWalkIn, clearSessionAssignments, removeFromSession, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
+import { addNote, addOffMapRole, addWalkIn, clearSessionAssignments, removeFromSession, removeOffMapRole, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string }> }) {
   const params = await props.params;
@@ -71,7 +71,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   const attendance = (list: typeof regs, sessAssigns: typeof assigns, s: { id: string; label: string }) => (
     <div className="tblwrap" data-attendance>
       <table className="jud-table cards">
-        <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ במפה</th><th>נוכחות</th></tr></thead>
+        <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ</th><th>נוכחות</th></tr></thead>
         <tbody>
           {list.map((r) => {
             const others = sessions.filter((x) => x.id !== s.id && regCovers(r.sessions, x.id)).length;
@@ -83,7 +83,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </td>
                 <td><Phone value={r.judge.phone} /></td>
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
-                <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ במפה —'}</td>
+                <td className="small">{spots.length ? spots.map((p) => <div key={p}>{p}</div>) : '— טרם שובץ —'}</td>
                 <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>
@@ -278,6 +278,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             ? { initials: 'מת', name: VOLUNTEER_LABEL, judgeId: null, role: a.role }
             : { initials: `${a.judge.firstName[0] ?? '?'}${a.judge.lastName[0] ?? '?'}`, name: fullName(a.judge), judgeId: a.judgeId, role: a.role };
         });
+        const offMap = sessAssigns.filter((a) => isOffMap(a.positionId)).sort((a, b) => a.positionLabel.localeCompare(b.positionLabel, 'he'));
         const present = inSession.filter((r) => !r.noShow).map((r) => ({ id: r.judgeId, name: fullName(r.judge), club: r.judge.club }));
         return (
           <div key={s.id} className="card">
@@ -293,13 +294,41 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             ) : (
               <div className="notice lock">אין תבנית מפת בריכה מוגדרת. יש לפנות למנהל/ת המערכת.</div>
             )}
+            <h4 className="jud-heading h4" style={{ margin: '18px 0 4px' }}>תפקידים שלא במפה</h4>
+            <p className="small muted" style={{ marginBottom: 10 }}>לכל תפקיד שאין לו עמדה במפה, למשל כרוז/ת או מזכירות.</p>
+            {offMap.length > 0 && (
+              <div className="stack" style={{ gap: 6, marginBottom: 12 }}>
+                {offMap.map((a) => (
+                  <div key={a.id} className="note-item row between" style={{ gap: 8 }}>
+                    <span><b>{a.positionLabel}</b>: {a.judge ? fullName(a.judge) : VOLUNTEER_LABEL}</span>
+                    <Form action={removeOffMapRole} submit="הסרה" submitClass="jud-btn-ghost sm danger" inline>
+                      <input type="hidden" name="competitionId" value={comp.id} />
+                      <input type="hidden" name="sessionId" value={s.id} />
+                      <input type="hidden" name="positionId" value={a.positionId} />
+                    </Form>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Form action={addOffMapRole} submit="הוספת תפקיד" submitClass="jud-btn-ghost" className="row end" resetOnOk>
+              <input type="hidden" name="competitionId" value={comp.id} />
+              <input type="hidden" name="sessionId" value={s.id} />
+              <div style={{ minWidth: 200 }}>
+                <label className="lbl" htmlFor={`role-${s.id}`}>שם התפקיד</label>
+                <input id={`role-${s.id}`} className="jud-input" name="label" required maxLength={60} />
+              </div>
+              <div style={{ minWidth: 220 }}>
+                <label className="lbl">שופט/ת</label>
+                <JudgeSelect name="judgeId" required judges={[...present.map((j) => ({ id: j.id, name: j.name, extra: j.club })), { id: VOLUNTEER_ID, name: VOLUNTEER_LABEL }]} />
+              </div>
+            </Form>
             {sessAssigns.length > 0 && (
               <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
                 <Form
                   action={clearSessionAssignments}
                   submit={`ניקוי שיבוצים (${sessAssigns.length})`}
                   submitClass="jud-btn-ghost sm danger"
-                  confirm={`לנקות את כל ${sessAssigns.length} השיבוצים במפה של "${s.label}"? ההרשמות והנוכחות לא ישתנו.`}
+                  confirm={`לנקות את כל ${sessAssigns.length} השיבוצים של "${s.label}", כולל תפקידים שלא במפה? ההרשמות והנוכחות לא ישתנו.`}
                   inline
                 >
                   <input type="hidden" name="competitionId" value={comp.id} />

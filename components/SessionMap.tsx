@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
-import { ROLE_OPTIONS, VOLUNTEER_LABEL, isCertifiedFor } from '@/lib/constants';
+import { ROLE_OPTIONS, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
 import JudgeSelect from './JudgeSelect';
 
@@ -12,9 +12,6 @@ type Assigned = Record<string, AssignedInfo & { judgeId: string | null; role: st
 
 // לכל שופט/ת: הסמכות, ולכל תפקיד: מספר פעמים ותאריך אחרון (YYYY-MM-DD) מההיסטוריה ומשיבוצים קודמים באתר
 export type JudgeStats = { certs: string[]; roles: Record<string, { count: number; last: string }> };
-
-// ערך הבחירה של מתנדב מהקהל, במקום מזהה שופט/ת
-const VOLUNTEER = 'volunteer';
 
 const monthYear = (d: string) => (d ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 

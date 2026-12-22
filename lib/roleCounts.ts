@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { OTHER_ROLE, ROLE_OPTIONS } from './constants';
 import { iso } from './utils';
 
 // טווח תאריכים לדוח (YYYY-MM-DD, כולל שני הקצוות). קצה ריק = בלי הגבלה מאותו צד
@@ -35,7 +36,8 @@ export async function roleCountsByJudge(r: DateRange = {}) {
     prisma.judgingHistory.groupBy({ by: ['judgeId', 'role'], where: { judgeId: { not: null }, ...dateWhere(r) }, _count: { _all: true } }),
   ]);
   const out = new Map<string, Record<string, number>>();
-  const add = (judgeId: string, role: string, n: number) => {
+  const add = (judgeId: string, name: string, n: number) => {
+    const role = ROLE_OPTIONS.includes(name) ? name : OTHER_ROLE;
     const m = out.get(judgeId) ?? {};
     m[role] = (m[role] ?? 0) + n;
     out.set(judgeId, m);

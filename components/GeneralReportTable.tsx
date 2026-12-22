@@ -1,6 +1,6 @@
 'use client';
 
-import { ROLE_OPTIONS } from '@/lib/constants';
+import { REPORT_ROLES } from '@/lib/constants';
 import { SortTh, useTableSort } from './tableSort';
 
 export type GeneralRow = { id: string; name: string; club: string; counts: Record<string, number>; total: number; competitions: number };
@@ -16,7 +16,7 @@ export default function GeneralReportTable({ rows }: { rows: GeneralRow[] }) {
       <thead>
         <tr>
           <SortTh k="name" label="שם השופט" sort={sort} />
-          {ROLE_OPTIONS.map((r) => (<SortTh key={r} k={r} label={r} sort={sort} first="desc" />))}
+          {REPORT_ROLES.map((r) => (<SortTh key={r} k={r} label={r} sort={sort} first="desc" />))}
           <SortTh k="total" label="סה״כ תפקידים" sort={sort} first="desc" />
           <SortTh k="competitions" label="סה״כ תחרויות" sort={sort} first="desc" />
         </tr>
@@ -25,7 +25,7 @@ export default function GeneralReportTable({ rows }: { rows: GeneralRow[] }) {
         {shown.map((row) => (
           <tr key={row.id} data-search={`${row.name} ${row.club}`}>
             <td style={{ fontWeight: 600 }}>{row.name}</td>
-            {ROLE_OPTIONS.map((r) => (<td key={r} className="jud-mono muted" style={num}>{row.counts[r] || ''}</td>))}
+            {REPORT_ROLES.map((r) => (<td key={r} className="jud-mono muted" style={num}>{row.counts[r] || ''}</td>))}
             <td className="jud-mono" style={{ ...num, fontWeight: 700, color: 'var(--link)' }}>{row.total}</td>
             <td className="jud-mono" style={{ ...num, fontWeight: 700, color: 'var(--link)' }}>{row.competitions}</td>
           </tr>

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { assertManage, assertUser } from '@/lib/authz';
 import { run, UserError, type ActionResult } from '@/lib/action';
-import { ROLE_OPTIONS } from '@/lib/constants';
+import { isOffMap, newOffMapId, normalizeRole, ROLE_OPTIONS, VOLUNTEER_ID } from '@/lib/constants';
 import { mapSessionsOf, regCovers, sessionsOf } from '@/lib/utils';
 import { layoutForCompetition } from '@/lib/layouts';
 import type { Position } from '@/lib/poolLayout';
@@ -123,7 +123,8 @@ export async function setCompetitionLayout(_p: ActionResult, fd: FormData): Prom
     const layout = await prisma.poolLayout.findUnique({ where: { id: str(fd, 'poolLayoutId') } });
     if (!layout) throw new UserError('מפת הבריכה לא נמצאה');
     const labels = new Map((layout.positions as unknown as Position[]).map((p) => [p.id, p.label]));
-    const assigns = await prisma.assignment.findMany({ where: { competitionId } });
+    // תפקידים שלא במפה לא תלויים בה ונשארים כמו שהם
+    const assigns = (await prisma.assignment.findMany({ where: { competitionId } })).filter((a) => !isOffMap(a.positionId));
     const lost = [...new Set(assigns.filter((a) => !labels.has(a.positionId)).map((a) => a.positionLabel))];
     if (lost.length) throw new UserError(`במפה שנבחרה אין עמדות שכבר שובצו בהן שופטים: ${lost.join(', ')}. יש לפנות אותן ואז להחליף מפה.`);
     await prisma.$transaction([
@@ -134,6 +135,47 @@ export async function setCompetitionLayout(_p: ActionResult, fd: FormData): Prom
     ]);
     refresh(competitionId);
     return `המפה הוחלפה: ${layout.name}`;
+  });
+}
+
+// תפקיד בהצגה שאין לו עמדה במפה: שם חופשי, עם שופט/ת נוכח/ת או מתנדב מהקהל
+export async function addOffMapRole(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const competitionId = str(fd, 'competitionId');
+    const sessionId = str(fd, 'sessionId');
+    const me = await assertManage(competitionId);
+    const label = str(fd, 'label').replace(/\s+/g, ' ');
+    const chosen = str(fd, 'judgeId');
+    if (!label) throw new UserError('יש להזין שם תפקיד');
+    if (label.length > 60) throw new UserError('שם התפקיד ארוך מדי');
+    if (!chosen) throw new UserError('יש לבחור שופט/ת');
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
+    if (!comp) throw new UserError('התחרות לא נמצאה');
+    if (!mapSessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
+    const judgeId = chosen === VOLUNTEER_ID ? null : chosen;
+    if (judgeId) {
+      const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
+      if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
+      if (await prisma.assignment.count({ where: { competitionId, sessionId, judgeId, positionLabel: label } })) throw new UserError('השופט/ת כבר משובץ/ת לתפקיד הזה בהצגה');
+    }
+    // שם שזהה לתפקיד מוכר נשמר כתפקיד הזה, כדי שייספר בעמודה שלו בדוחות
+    await prisma.assignment.create({
+      data: { competitionId, sessionId, positionId: newOffMapId(), positionLabel: label, role: normalizeRole(label), judgeId, assignedById: me.id },
+    });
+    refresh(competitionId);
+    return 'התפקיד נוסף';
+  });
+}
+
+export async function removeOffMapRole(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const competitionId = str(fd, 'competitionId');
+    const positionId = str(fd, 'positionId');
+    await assertManage(competitionId);
+    if (!isOffMap(positionId)) throw new UserError('התפקיד לא נמצא');
+    await prisma.assignment.deleteMany({ where: { competitionId, sessionId: str(fd, 'sessionId'), positionId } });
+    refresh(competitionId);
+    return 'התפקיד הוסר';
   });
 }
 

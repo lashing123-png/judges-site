@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByName } from '@/lib/utils';
-import { ROLE_OPTIONS } from '@/lib/constants';
+import { REPORT_ROLES } from '@/lib/constants';
 import { competitionCountsByJudge, parseRange, roleCountsByJudge } from '@/lib/roleCounts';
 
 export async function GET(req: Request) {
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     .map((u) => {
       const row: Record<string, string | number> = { 'שם השופט': fullName(u) };
       let total = 0;
-      ROLE_OPTIONS.forEach((role) => {
+      REPORT_ROLES.forEach((role) => {
         const n = byJudge.get(u.id)?.[role] ?? 0;
         row[role] = n || '';
         total += n;

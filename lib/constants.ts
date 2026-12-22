@@ -83,3 +83,12 @@ export const DEFAULT_EXPERIENCE = serializeExperienceRoles(['מודד זמן', '
 
 // עמדה במפה שמאיישים בלי שופט/ת: בלי שם, ולא נספרת לאף אחד/ת
 export const VOLUNTEER_LABEL = 'מתנדב מהקהל';
+export const VOLUNTEER_ID = 'volunteer'; // ערך הבחירה שלו בטופס, במקום מזהה שופט/ת
+
+// תפקיד שאין לו עמדה במפה (כרוז, מזכירות...): נשמר כשיבוץ רגיל, עם מזהה עמדה שמתחיל ב-x~
+const OFF_MAP = 'x~';
+export const newOffMapId = () => OFF_MAP + crypto.randomUUID();
+export const isOffMap = (positionId: string) => positionId.startsWith(OFF_MAP);
+// בדוח הכללי כל התפקידים שלא ברשימה נספרים יחד בעמודה אחת
+export const OTHER_ROLE = 'תפקיד אחר';
+export const REPORT_ROLES = [...ROLE_OPTIONS, OTHER_ROLE];
