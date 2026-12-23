@@ -96,7 +96,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
-                  <span className={trainee ? 'trainee-name' : spots.length ? 'assigned-name' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
+                  <span className={trainee ? 'trainee-name' : spots.length ? 'assigned-badge' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 {manage && <td><Phone value={r.judge.phone} /></td>}
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
