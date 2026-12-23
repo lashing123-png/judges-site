@@ -96,11 +96,11 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             return (
               <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`} style={{ opacity: r.noShow ? 0.5 : 1 }}>
                 <td>
-                  <span className={trainee ? 'trainee-name' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
+                  <span className={trainee ? 'trainee-name' : spots.length ? 'assigned-name' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
                 {manage && <td><Phone value={r.judge.phone} /></td>}
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
-                <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : undefined}>{x.positionLabel}</div>) : '— טרם שובץ —'}</td>
+                <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : 'assigned-name'}>{x.positionLabel}</div>) : '— טרם שובץ —'}</td>
                 {manage && <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>
@@ -324,7 +324,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               <div className="stack" style={{ gap: 6, marginBottom: 12 }}>
                 {offMap.map((a) => (
                   <div key={a.id} className="note-item row between" style={{ gap: 8 }}>
-                    <span><b>{a.positionLabel}</b>: {a.judge ? fullName(a.judge) : VOLUNTEER_LABEL}</span>
+                    <span><b>{a.positionLabel}</b>: <span className={isTraineeRole(a.role) ? 'trainee-name' : 'assigned-name'}>{a.judge ? fullName(a.judge) : VOLUNTEER_LABEL}</span></span>
                     {manage && <Form action={removeOffMapRole} submit="הסרה" submitClass="jud-btn-ghost sm danger" inline>
                       <input type="hidden" name="competitionId" value={comp.id} />
                       <input type="hidden" name="sessionId" value={s.id} />

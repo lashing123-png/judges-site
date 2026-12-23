@@ -89,6 +89,7 @@ export default function SessionMap(props: {
       <PoolMap positions={positions} laneCount={laneCount} title={title} assigned={assigned} onPick={readOnly ? undefined : pick} />
       <p className="small muted" style={{ marginTop: 6 }}>
         אפשר לגלול את המפה בצדדים במסך צר.{!readOnly && ' הקישו על עמדה כדי לשבץ או להחליף שופט/ת.'}
+        {' '}<span className="trainee-key assigned-key" aria-hidden="true" /> ירוק: עמדה מאוישת.
         {positions.some((p) => isTraineeRole(p.defaultRole)) && <> <span className="trainee-key" aria-hidden="true" /> העמדות הסגולות: שופט/ת ראשי/ת ומזניק/ה בחניכה.</>}
       </p>
       {open && (
@@ -97,7 +98,7 @@ export default function SessionMap(props: {
             <h4 className="jud-heading" style={{ fontSize: 16, marginBottom: 4 }}>{open.label}</h4>
             <div className="small muted" style={{ marginBottom: 12 }}>
               {title}
-              {assigned[open.id] && <> · משובץ/ת: <b className={isTraineeRole(assigned[open.id].role) ? 'trainee-name' : undefined}>{assigned[open.id].name}</b></>}
+              {assigned[open.id] && <> · משובץ/ת: <b className={isTraineeRole(assigned[open.id].role) ? 'trainee-name' : 'assigned-name'}>{assigned[open.id].name}</b></>}
             </div>
             <div style={{ marginBottom: 12 }}>
               <label className="lbl">תפקיד</label>
@@ -183,7 +184,7 @@ export default function SessionMap(props: {
                           checked={mine || (!a && extra.includes(p.id))}
                           onChange={(e) => setExtra((x) => (e.target.checked ? [...x, p.id] : x.filter((id) => id !== p.id)))}
                         />
-                        <span>{p.label}{a && <span className="small muted"> · {mine ? 'כבר משובץ/ת כאן' : <span className={isTraineeRole(a.role) ? 'trainee-name' : undefined}>{a.name}</span>}</span>}</span>
+                        <span>{p.label}{a && <span className="small muted"> · {mine ? 'כבר משובץ/ת כאן' : <span className={isTraineeRole(a.role) ? 'trainee-name' : 'assigned-name'}>{a.name}</span>}</span>}</span>
                       </label>
                     );
                   })}

@@ -85,7 +85,7 @@ textarea.jud-input{resize:vertical}
 .mp-title{fill:var(--ink);font:800 18px 'Heebo',sans-serif;text-anchor:middle}
 .mp-side{fill:var(--ink-soft);font:400 12.5px 'Heebo',sans-serif;text-anchor:middle}
 .mp-dot{fill:var(--surface);stroke:var(--link);stroke-width:2}
-.mp-dot.f{fill:var(--accent)}
+.mp-dot.f{fill:var(--ok)}
 .mp-txt{fill:var(--link);font:700 11.5px 'JetBrains Mono',monospace;text-anchor:middle;pointer-events:none}
 .mp-txt.f{fill:var(--on-accent)}
 .jud-map-marker{cursor:pointer}
@@ -99,8 +99,10 @@ textarea.jud-input{resize:vertical}
 .trainee .mp-dot.f{fill:#7A3FC0}
 .trainee .mp-txt{fill:#5B2A96}
 .trainee .mp-txt.f{fill:#fff}
+.assigned-name,.assigned-name *{color:var(--ok);font-weight:700}
 .trainee-name,.trainee-name *{color:var(--trainee)}
 .trainee-key{display:inline-block;width:11px;height:11px;border-radius:50%;background:#7A3FC0;vertical-align:-1px}
+.assigned-key{background:var(--ok)}
 .jud-map-marker.active .mp-dot{fill:var(--primary-tint);stroke-width:3.5}
 tr.row-active td{background:var(--primary-tint)}
 .modal-ov{position:fixed;inset:0;background:rgba(10,25,28,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
