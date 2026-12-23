@@ -1,11 +1,11 @@
 import type { User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser, managedWhere } from '@/lib/authz';
+import { getCurrentUser, viewableWhere } from '@/lib/authz';
 
 // מי רואה תמונה: השופט/ת, מנהל/ת, ומי שמנהל/ת תחרות שהשופט/ת רשום/ה אליה
 async function canSee(me: User, id: string) {
   if (me.id === id || me.isAdmin) return true;
-  return !!(await prisma.registration.findFirst({ where: { judgeId: id, competition: managedWhere(me) }, select: { id: true } }));
+  return !!(await prisma.registration.findFirst({ where: { judgeId: id, competition: viewableWhere(me) }, select: { id: true } }));
 }
 
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {

@@ -74,7 +74,7 @@ export default function CompetitionForm({ initial, judges, layouts }: { initial:
         <div className="small" style={{ marginBottom: 8 }}>
           {heads.size ? <>נבחרו: {judges.filter((j) => heads.has(j.id)).map((j) => j.name).join(', ')}</> : <span className="muted">לא נבחרו שופטים ראשיים</span>}
         </div>
-        <div className="small muted" style={{ marginBottom: 8 }}>רק השופטים שנבחרו כאן (ומנהלי המערכת) יוכלו לשבץ ולנהל את התחרות. אם לא נבחר אף אחד, היא פתוחה לכל השופטים הראשיים. ברשימה מופיעים מי שמסומנים בכרטיס כשופט ראשי, מליגה עד בינ&quot;ל.</div>
+        <div className="small muted" style={{ marginBottom: 8 }}>רק השופטים שנבחרו כאן (ומנהלי המערכת) יוכלו לשבץ ולנהל את התחרות. שאר השופטים הראשיים יוכלו רק לצפות בה. אם לא נבחר אף אחד, היא פתוחה לכל השופטים הראשיים. ברשימה מופיעים מי שמסומנים בכרטיס כשופט ראשי, מליגה עד בינ&quot;ל.</div>
         <input
           className="jud-input"
           type="search"

@@ -37,8 +37,9 @@ export default function SessionMap(props: {
   assigned: Assigned;
   present: { id: string; name: string; club?: string }[];
   stats?: Record<string, JudgeStats>;
+  readOnly?: boolean; // צפייה בלבד: בלי פתיחת חלון השיבוץ
 }) {
-  const { competitionId, sessionId, title, positions, laneCount, assigned, present, stats = {} } = props;
+  const { competitionId, sessionId, title, positions, laneCount, assigned, present, stats = {}, readOnly = false } = props;
   const router = useRouter();
   const [open, setOpen] = useState<Position | null>(null);
   const [judge, setJudge] = useState('');
@@ -85,9 +86,9 @@ export default function SessionMap(props: {
 
   return (
     <div>
-      <PoolMap positions={positions} laneCount={laneCount} title={title} assigned={assigned} onPick={pick} />
+      <PoolMap positions={positions} laneCount={laneCount} title={title} assigned={assigned} onPick={readOnly ? undefined : pick} />
       <p className="small muted" style={{ marginTop: 6 }}>
-        אפשר לגלול את המפה בצדדים במסך צר. הקישו על עמדה כדי לשבץ או להחליף שופט/ת.
+        אפשר לגלול את המפה בצדדים במסך צר.{!readOnly && ' הקישו על עמדה כדי לשבץ או להחליף שופט/ת.'}
         {positions.some((p) => isTraineeRole(p.defaultRole)) && <> <span className="trainee-key" aria-hidden="true" /> העמדות הסגולות: שופט/ת ראשי/ת ומזניק/ה בחניכה.</>}
       </p>
       {open && (

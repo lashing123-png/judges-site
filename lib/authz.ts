@@ -11,7 +11,7 @@ import { hasHeadProfile } from './constants';
  *  - אדמין: User.isAdmin (גלובלי)
  *  - פרופיל שופט/ת ראשי/ת: סימון "שופט ראשי" בדרג כלשהו בכרטיס (רק אדמין מסמן). ניהול כל תחרות שאין לה שופטים ראשיים משלה
  *  - שופט/ת ראשי/ת בתחרות: דרך טבלת CompetitionHeadJudge, ספציפי לתחרות (גם בלי הסימון בכרטיס).
- *    ברגע שאדמין שיבץ/ה שופטים ראשיים לתחרות, רק הם ואדמין ניגשים לניהול שלה
+ *    ברגע שאדמין שיבץ/ה שופטים ראשיים לתחרות, רק הם ואדמין מנהלים אותה. שאר בעלי הפרופיל רואים אותה בצפייה בלבד (viewableWhere)
  *  - כל השאר: שופט/ת רגיל/ה
  * המשתמש/ת נטען/ת מהמסד בכל בקשה, כך שהשבתה או שינוי הרשאה נכנסים לתוקף מיד.
  */
@@ -62,6 +62,16 @@ export function managedWhere(user: User): Prisma.CompetitionWhereInput {
 
 export async function canManage(user: User, competitionId: string) {
   return !!(await prisma.competition.findFirst({ where: { AND: [{ id: competitionId }, managedWhere(user)] }, select: { id: true } }));
+}
+
+// אילו תחרויות אפשר לפתוח בעמוד השופט הראשי, לפחות לצפייה. בעלי פרופיל שופט/ת ראשי/ת: כל התחרויות.
+// צפייה לא נותנת שום פעולה: כל שינוי, טלפונים ודוחות דורשים canManage / assertManage
+export function viewableWhere(user: User): Prisma.CompetitionWhereInput {
+  return managesAll(user) ? {} : managedWhere(user);
+}
+
+export async function canView(user: User, competitionId: string) {
+  return !!(await prisma.competition.findFirst({ where: { AND: [{ id: competitionId }, viewableWhere(user)] }, select: { id: true } }));
 }
 
 export async function assertManage(competitionId: string): Promise<User> {

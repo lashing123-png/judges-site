@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { requireUser, managedCompetitionIds, managesAll } from '@/lib/authz';
+import { requireUser, managedCompetitionIds, managesAll, viewableWhere } from '@/lib/authz';
 import DateText from '@/components/DateText';
 
 export default async function HeadIndex() {
   const user = await requireUser();
-  const ids = await managedCompetitionIds(user);
-  if (ids.length === 0 && managesAll(user)) return <div className="card muted">אין תחרויות להצגה.</div>;
-  if (ids.length === 0)
+  const [ids, comps] = await Promise.all([
+    managedCompetitionIds(user),
+    prisma.competition.findMany({ where: { AND: [{ archivedAt: null }, viewableWhere(user)] }, orderBy: { date: 'asc' } }),
+  ]);
+  const managed = new Set(ids);
+  if (comps.length === 0 && managesAll(user)) return <div className="card muted">אין תחרויות להצגה.</div>;
+  if (comps.length === 0)
     return (
       <div className="notice lock">
         <div>
@@ -17,7 +21,6 @@ export default async function HeadIndex() {
         </div>
       </div>
     );
-  const comps = await prisma.competition.findMany({ where: { id: { in: ids } }, orderBy: { date: 'asc' } });
   if (comps.length === 1) redirect(`/head/${comps[0].id}`);
   return (
     <div className="card">
@@ -25,7 +28,7 @@ export default async function HeadIndex() {
       <div className="stack" style={{ gap: 8 }}>
         {comps.map((c) => (
           <Link key={c.id} href={`/head/${c.id}`} className="person">
-            <span style={{ fontWeight: 600 }}>{c.name}</span> {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>}
+            <span style={{ fontWeight: 600 }}>{c.name}</span> {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {!managed.has(c.id) && <span className="jud-chip chip-lock">צפייה בלבד</span>}
             <DateText className="jud-mono muted" date={c.date} end={c.endDate} />
           </Link>
         ))}

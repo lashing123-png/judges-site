@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { requireUser, canManage } from '@/lib/authz';
+import { requireUser, canManage, canView } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
 import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionFilter, sessionsOf, sortByName } from '@/lib/utils';
 import { isOffMap, isTraineeRole, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
@@ -20,8 +20,10 @@ import { addNote, addOffMapRole, addWalkIn, clearSessionAssignments, removeFromS
 export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; session?: string }> }) {
   const params = await props.params;
   const user = await requireUser();
-  // בדיקת הרשאה בשרת: אדמין, או שופט/ת ראשי/ת של התחרות הזו בלבד
-  if (!(await canManage(user, params.id))) redirect('/head');
+  // בדיקת הרשאה בשרת: ניהול לאדמין ולשופט/ת ראשי/ת של התחרות. שאר השופטים הראשיים: צפייה בלבד,
+  // בלי טפסים, טלפונים, בקשות הרשמה ודוחות (וכל פעולה נבדקת שוב בשרת ב-assertManage)
+  const manage = await canManage(user, params.id);
+  if (!manage && !(await canView(user, params.id))) redirect('/head');
 
   const comp = await prisma.competition.findUnique({ where: { id: params.id } });
   if (!comp) notFound();
@@ -85,7 +87,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   const attendance = (list: typeof regs, sessAssigns: typeof assigns, s: { id: string; label: string }) => (
     <div className="tblwrap" data-attendance>
       <table className="jud-table cards">
-        <thead><tr><th>שם</th><th>טלפון</th><th>לינה</th><th>שיבוץ</th><th>נוכחות</th></tr></thead>
+        <thead><tr><th>שם</th>{manage && <th>טלפון</th>}<th>לינה</th><th>שיבוץ</th>{manage && <th>נוכחות</th>}</tr></thead>
         <tbody>
           {list.map((r) => {
             const others = sessions.filter((x) => x.id !== s.id && regCovers(r.sessions, x.id)).length;
@@ -96,10 +98,10 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 <td>
                   <span className={trainee ? 'trainee-name' : undefined}><JudgeName name={fullName(r.judge)} src={photos.get(r.judgeId) ?? null} /></span> {r.walkIn && <span className="jud-chip chip-accent">הצטרפ/ה במקום</span>} {r.viaLink && <span className="jud-chip chip-tint">נרשם/ה בקישור</span>} {r.noShow && <span className="jud-chip chip-lock">לא הגיע/ה</span>}
                 </td>
-                <td><Phone value={r.judge.phone} /></td>
+                {manage && <td><Phone value={r.judge.phone} /></td>}
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
                 <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : undefined}>{x.positionLabel}</div>) : '— טרם שובץ —'}</td>
-                <td>
+                {manage && <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>
                       <input type="hidden" name="competitionId" value={comp.id} />
@@ -121,7 +123,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                       <input type="hidden" name="judgeId" value={r.judgeId} />
                     </Form>
                   </div>
-                </td>
+                </td>}
               </tr>
             );
           })}
@@ -151,19 +153,25 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
           <div>
             <h2 className="jud-heading h2">דוח שופט ראשי: {comp.name}</h2>
             <div className="muted small"><DateText date={comp.date} end={comp.endDate} /> · {comp.location}</div>
-            <Form action={toggleLeague} submit={`${comp.isLeague ? '☑' : '☐'} ליגה (לטובת החזרי נסיעות)`} submitClass={`jud-btn-ghost sm ${comp.isLeague ? 'on' : ''}`} className="league-toggle" inline>
+            {manage ? <Form action={toggleLeague} submit={`${comp.isLeague ? '☑' : '☐'} ליגה (לטובת החזרי נסיעות)`} submitClass={`jud-btn-ghost sm ${comp.isLeague ? 'on' : ''}`} className="league-toggle" inline>
               <input type="hidden" name="competitionId" value={comp.id} />
-            </Form>
+            </Form> : comp.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <a href="#maps" className="jud-btn-primary" style={{ textDecoration: 'none' }}>למפת הבריכה ↓</a>
-            <a href={`/api/export/head-report/${comp.id}`} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>הורדת הדוח (Excel)</a>
+            {manage && <a href={`/api/export/head-report/${comp.id}`} className="jud-btn-ghost" style={{ textDecoration: 'none' }}>הורדת הדוח (Excel)</a>}
             <Link href="/head" className="jud-btn-ghost">החלפת תחרות</Link>
           </div>
         </div>
       </div>
 
-      {pending.length > 0 && (
+      {!manage && (
+        <div className="notice info" id="view-only" style={{ display: 'block' }}>
+          <strong>צפייה בלבד.</strong> לתחרות הזאת שובצו שופטים ראשיים אחרים, ורק הם ומנהלי המערכת יכולים לשנות בה.
+        </div>
+      )}
+
+      {manage && pending.length > 0 && (
         <div className="card" id="pending" style={{ scrollMarginTop: 16 }}>
           <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>הרשמות מהקישור שממתינות לאישור ({pending.length})</h3>
           <p className="small muted" style={{ marginBottom: 12 }}>
@@ -201,10 +209,10 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
       <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>הערות שופט ראשי: מצב בריכה והתנהלות התחרות</h3>
         <p className="small muted" style={{ marginBottom: 12 }}>יומן הערות משותף לצוות השיפוט לאורך יום התחרות (טמפרטורת מים, עיכובים, תקלות וכד׳).</p>
-        <Form action={addNote} submit="הוספת הערה" className="stack" resetOnOk>
+        {manage && <Form action={addNote} submit="הוספת הערה" className="stack" resetOnOk>
           <input type="hidden" name="competitionId" value={comp.id} />
           <textarea className="jud-input" name="text" rows={2} required maxLength={2000} placeholder="לדוגמה: טמפרטורת מים 27 מעלות, עיכוב 10 דק׳ בתחילת ההצגה..." />
-        </Form>
+        </Form>}
         <div className="stack" style={{ gap: 8, marginTop: 14 }}>
           {notes.length === 0 && <div className="small muted">אין עדיין הערות לתחרות זו.</div>}
           {notes.map((n) => (
@@ -216,7 +224,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         </div>
       </div>
 
-      <div className="card">
+      {manage && <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>הוספת שופט/ת שהגיע/ה ללא רישום מראש</h3>
         <p className="small muted" style={{ marginBottom: 12 }}>מיועד לשופטים שהגיעו בפועל לתחרות אך לא נרשמו דרך עמוד התחרות.</p>
         <Form action={addWalkIn} submit="הוספה לתחרות" className="row end" resetOnOk>
@@ -238,7 +246,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             <div className="small muted">התחרות לא חולקה להצגות: השופט/ת יתווסף/תתווסף לכל התחרות.</div>
           )}
         </Form>
-      </div>
+      </div>}
 
       {regs.length > 0 && (
         <div className="card">
@@ -250,9 +258,9 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
       <div className="card" id="maps" style={{ scrollMarginTop: 16 }}>
         <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>מפת הבריכה</h3>
         <p className="small muted" style={{ marginBottom: 12 }}>
-          בחרו את המפה לפי מספר המסלולים בבריכה. {sessions.length > 0 ? 'המפה תוצג לכל הצגה בנפרד' : 'התחרות לא חולקה להצגות, ולכן יש מפה אחת לכל התחרות'}, וממלאים אותה בלחיצה על עמדה.
+          {manage && 'בחרו את המפה לפי מספר המסלולים בבריכה. '}{sessions.length > 0 ? 'המפה תוצג לכל הצגה בנפרד' : 'התחרות לא חולקה להצגות, ולכן יש מפה אחת לכל התחרות'}{manage ? ', וממלאים אותה בלחיצה על עמדה.' : `.${layout ? ` המפה שנבחרה: ${layout.name}.` : ''}`}
         </p>
-        {layouts.length > 0 && (
+        {manage && layouts.length > 0 && (
           <Form action={setCompetitionLayout} submit="בחירת מפה" submitClass="jud-btn-ghost" className="row end">
             <input type="hidden" name="competitionId" value={comp.id} />
             <select key={layout?.id} className="jud-input" style={{ width: 'auto' }} name="poolLayoutId" defaultValue={layout?.id} aria-label="מפת בריכה">
@@ -266,7 +274,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         <div className="card" id="days" style={{ scrollMarginTop: 16 }}>
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 className="jud-heading h3">סינון לפי יום והצגה</h3>
-            {(filter.session || filter.day) && (
+            {manage && (filter.session || filter.day) && (
               <a href={`/api/export/head-report/${comp.id}${filterQs(filter.day?.id, filter.session?.id)}`} className="jud-btn-ghost sm" style={{ textDecoration: 'none' }}>הורדת הדוח: {(filter.session ?? filter.day)!.label} (Excel)</a>
             )}
           </div>
@@ -306,27 +314,27 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns, s)}
             <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>שיבוץ במפה</h4>
             {layout ? (
-              <SessionMap competitionId={comp.id} sessionId={s.id} title={s.label} positions={layout.positions} laneCount={layout.laneCount} assigned={assigned} present={present} stats={stats} />
+              <SessionMap competitionId={comp.id} sessionId={s.id} title={s.label} positions={layout.positions} laneCount={layout.laneCount} assigned={assigned} present={manage ? present : []} stats={manage ? stats : {}} readOnly={!manage} />
             ) : (
               <div className="notice lock">אין תבנית מפת בריכה מוגדרת. יש לפנות למנהל/ת המערכת.</div>
             )}
-            <h4 className="jud-heading h4" style={{ margin: '18px 0 4px' }}>תפקידים שלא במפה</h4>
-            <p className="small muted" style={{ marginBottom: 10 }}>לכל תפקיד שאין לו עמדה במפה, למשל כרוז/ת או מזכירות.</p>
+            {(manage || offMap.length > 0) && <h4 className="jud-heading h4" style={{ margin: '18px 0 4px' }}>תפקידים שלא במפה</h4>}
+            {manage && <p className="small muted" style={{ marginBottom: 10 }}>לכל תפקיד שאין לו עמדה במפה, למשל כרוז/ת או מזכירות.</p>}
             {offMap.length > 0 && (
               <div className="stack" style={{ gap: 6, marginBottom: 12 }}>
                 {offMap.map((a) => (
                   <div key={a.id} className="note-item row between" style={{ gap: 8 }}>
                     <span><b>{a.positionLabel}</b>: {a.judge ? fullName(a.judge) : VOLUNTEER_LABEL}</span>
-                    <Form action={removeOffMapRole} submit="הסרה" submitClass="jud-btn-ghost sm danger" inline>
+                    {manage && <Form action={removeOffMapRole} submit="הסרה" submitClass="jud-btn-ghost sm danger" inline>
                       <input type="hidden" name="competitionId" value={comp.id} />
                       <input type="hidden" name="sessionId" value={s.id} />
                       <input type="hidden" name="positionId" value={a.positionId} />
-                    </Form>
+                    </Form>}
                   </div>
                 ))}
               </div>
             )}
-            <Form action={addOffMapRole} submit="הוספת תפקיד" submitClass="jud-btn-ghost" className="row end" resetOnOk>
+            {manage && <Form action={addOffMapRole} submit="הוספת תפקיד" submitClass="jud-btn-ghost" className="row end" resetOnOk>
               <input type="hidden" name="competitionId" value={comp.id} />
               <input type="hidden" name="sessionId" value={s.id} />
               <div style={{ minWidth: 200 }}>
@@ -337,8 +345,8 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 <label className="lbl">שופט/ת</label>
                 <JudgeSelect name="judgeId" required judges={[...present.map((j) => ({ id: j.id, name: j.name, extra: j.club })), { id: VOLUNTEER_ID, name: VOLUNTEER_LABEL }]} />
               </div>
-            </Form>
-            {sessAssigns.length > 0 && (
+            </Form>}
+            {manage && sessAssigns.length > 0 && (
               <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
                 <Form
                   action={clearSessionAssignments}
