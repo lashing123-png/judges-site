@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
-import { ROLE_OPTIONS, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole } from '@/lib/constants';
+import { ROLE_OPTIONS, TIMER_ROLE, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
 import JudgeSelect from './JudgeSelect';
 
@@ -125,7 +125,36 @@ export default function SessionMap(props: {
             ) : (
               <>
                 {(() => {
-                  const recs = recommend(role, present, stats).slice(0, 5);
+                  const all = recommend(role, present, stats);
+                  // מודדי זמנים: צריך הרבה, ולכן כל המתאימים בטבלה, והפנויים בהצגה קודם
+                  if (role === TIMER_ROLE && all.length > 0) {
+                    const rows = [...all].sort((a, b) => Number(otherSpots(a.id) > 0) - Number(otherSpots(b.id) > 0));
+                    const free = rows.filter((r) => otherSpots(r.id) === 0).length;
+                    return (
+                      <div style={{ marginBottom: 10 }}>
+                        <div className="lbl">מתאימים לתפקיד {role} ({rows.length}, מהם {free} פנויים)</div>
+                        <div className="rec-table">
+                          <table className="jud-table">
+                            <thead><tr><th>שם</th><th>פעמים</th><th>אחרון</th><th>בהצגה זו</th></tr></thead>
+                            <tbody>
+                              {rows.map((r) => {
+                                const n = otherSpots(r.id);
+                                return (
+                                  <tr key={r.id} className={judge === r.id ? 'on' : undefined} onClick={() => setJudge(r.id)}>
+                                    <td><button type="button" className="rec-pick" aria-pressed={judge === r.id}>{judge === r.id ? '✓ ' : ''}{r.name}{r.certified ? ' ★' : ''}</button></td>
+                                    <td className="jud-mono">{r.count || '—'}</td>
+                                    <td className="jud-mono">{monthYear(r.last) || '—'}</td>
+                                    <td>{n === 0 ? 'פנוי/ה' : <span className="assigned-name">{n === 1 ? 'עמדה אחת' : `${n} עמדות`}</span>}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  }
+                  const recs = all.slice(0, 5);
                   return (
                     <div style={{ marginBottom: 10 }}>
                       <div className="lbl">מומלצים לתפקיד {role}</div>

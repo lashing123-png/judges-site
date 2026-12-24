@@ -6,6 +6,8 @@ export const HEAD_TRAINEE = 'שופט/ת ראשי/ת בחניכה';
 export const STARTER_TRAINEE = 'מזניק/ה בחניכה';
 export const isTraineeRole = (role: string) => role === HEAD_TRAINEE || role === STARTER_TRAINEE;
 
+export const TIMER_ROLE = 'מודד/ת זמנים';
+
 export const ROLE_OPTIONS = [
   'שופט/ת ראשי/ת',
   'מזניק/ה',
@@ -14,7 +16,7 @@ export const ROLE_OPTIONS = [
   STARTER_TRAINEE,
   'סגנון',
   'הצבות',
-  'מודד/ת זמנים',
+  TIMER_ROLE,
   'פניות',
   'שופט זמן ראשי ודירוג',
   'שופט/ת פניות ראשי',
