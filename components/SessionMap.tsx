@@ -90,7 +90,7 @@ export default function SessionMap(props: {
       <p className="small muted" style={{ marginTop: 6 }}>
         אפשר לגלול את המפה בצדדים במסך צר.{!readOnly && ' הקישו על עמדה כדי לשבץ או להחליף שופט/ת.'}
         {' '}<span className="trainee-key assigned-key" aria-hidden="true" /> ירוק: עמדה מאוישת.
-        {positions.some((p) => isTraineeRole(p.defaultRole)) && <> <span className="trainee-key" aria-hidden="true" /> העמדות הסגולות: שופט/ת ראשי/ת ומזניק/ה בחניכה.</>}
+        {positions.some((p) => isTraineeRole(p.defaultRole)) && <> <span className="trainee-key" aria-hidden="true" /> סגול: עמדות חניכה (שופט/ת ראשי/ת, מזניק/ה, סגנון ומציב/ה).</>}
       </p>
       {open && (
         <div className="modal-ov" onClick={() => setOpen(null)}>

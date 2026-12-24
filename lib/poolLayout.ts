@@ -1,4 +1,4 @@
-import { HEAD_TRAINEE, STARTER_TRAINEE } from './constants';
+import { HEAD_TRAINEE, PLACING_TRAINEE, STARTER_TRAINEE, STROKE_TRAINEE } from './constants';
 
 export type Position = { id: string; label: string; defaultRole: string; x: number; y: number };
 
@@ -19,7 +19,7 @@ export function laneTimers(n: number): Position[] {
 }
 
 // תבנית ברירת מחדל לפי מספר המסלולים (המיקומים אושרו בפרוטוטייפ של 10 מסלולים).
-// בכל בריכה: 2 מזניקים, 2 שופטים ראשיים, מזניק/ה ושופט/ת ראשי/ת בחניכה (אחד/ת מכל אחד), 4 שופטי סגנון (שניים בכל צד), שופט זמן ראשי ודירוג, 2 מציבים,
+// בכל בריכה: 2 מזניקים, 2 שופטים ראשיים, עמדת חניכה אחת לכל אחד מהתפקידים מזניק/ה, שופט/ת ראשי/ת, סגנון ומציב/ה, 4 שופטי סגנון (שניים בכל צד), שופט זמן ראשי ודירוג, 2 מציבים,
 // שופט/ת פניות ראשי/ת, 2 רזרבות, ומודד/ת זמנים בשני צדי כל מסלול (a = צד זינוק, b = צד פניות)
 export function defaultPositions(n = 10): Position[] {
   return [
@@ -34,9 +34,11 @@ export function defaultPositions(n = 10): Position[] {
     { id: 'reserve-2', label: 'רזרבה (2)', defaultRole: 'רזרבה', x: 380, y: 700 },
     { id: 'placing', label: 'מציב/ה (1)', defaultRole: 'הצבות', x: 110, y: 60 },
     { id: 'placing-2', label: 'מציב/ה (2)', defaultRole: 'הצבות', x: 160, y: 60 },
+    { id: 'placing-trainee', label: 'מציב/ה בחניכה', defaultRole: PLACING_TRAINEE, x: 60, y: 60 },
     { id: 'chief-turn', label: 'שופט/ת פניות ראשי/ת', defaultRole: 'שופט/ת פניות ראשי', x: 925, y: 60 },
     ...laneTimers(n),
     { id: 'stroke-1', label: 'שופט/ת סגנון - צד עליון א׳', defaultRole: 'סגנון', x: 400, y: 55 },
+    { id: 'stroke-trainee', label: 'שופט/ת סגנון בחניכה', defaultRole: STROKE_TRAINEE, x: 450, y: 55 },
     { id: 'stroke-2', label: 'שופט/ת סגנון - צד עליון ב׳', defaultRole: 'סגנון', x: 680, y: 55 },
     { id: 'stroke-3', label: 'שופט/ת סגנון - צד תחתון א׳', defaultRole: 'סגנון', x: 400, y: 595 },
     { id: 'stroke-4', label: 'שופט/ת סגנון - צד תחתון ב׳', defaultRole: 'סגנון', x: 680, y: 595 },

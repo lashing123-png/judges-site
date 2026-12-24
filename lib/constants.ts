@@ -4,7 +4,10 @@ export const HEAD_ROLES = ['שופט/ת ראשי/ת', 'שופט/ת ראשי/ת �
 // תפקידי חניכה: עמדות נפרדות בצבע אחר. נספרים בנפרד, ולא מקנים מעמד של שופט/ת ראשי/ת (למשל בהחזר נסיעות בליגה)
 export const HEAD_TRAINEE = 'שופט/ת ראשי/ת בחניכה';
 export const STARTER_TRAINEE = 'מזניק/ה בחניכה';
-export const isTraineeRole = (role: string) => role === HEAD_TRAINEE || role === STARTER_TRAINEE;
+export const STROKE_TRAINEE = 'סגנון בחניכה';
+export const PLACING_TRAINEE = 'הצבות בחניכה';
+const TRAINEE_ROLES = [HEAD_TRAINEE, STARTER_TRAINEE, STROKE_TRAINEE, PLACING_TRAINEE];
+export const isTraineeRole = (role: string) => TRAINEE_ROLES.includes(role);
 
 export const TIMER_ROLE = 'מודד/ת זמנים';
 
@@ -15,7 +18,9 @@ export const ROLE_OPTIONS = [
   HEAD_TRAINEE,
   STARTER_TRAINEE,
   'סגנון',
+  STROKE_TRAINEE,
   'הצבות',
+  PLACING_TRAINEE,
   TIMER_ROLE,
   'פניות',
   'שופט זמן ראשי ודירוג',
@@ -74,8 +79,7 @@ const ROLE_CERTS: Record<string, string[][]> = {
   'פניות': [['שופט פניות']],
   'שופט/ת פניות ראשי': [['שופט פניות']],
   'שופט זמן ראשי ודירוג': [['מודד זמן']],
-  [HEAD_TRAINEE]: [['שופט בחניכה']],
-  [STARTER_TRAINEE]: [['שופט בחניכה']],
+  ...Object.fromEntries(TRAINEE_ROLES.map((r) => [r, [['שופט בחניכה']]])),
 };
 export const isCertifiedFor = (role: string, certs: string[]) => {
   const groups = ROLE_CERTS[role];
