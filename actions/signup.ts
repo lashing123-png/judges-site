@@ -9,6 +9,7 @@ import { run, UserError, type ActionResult } from '@/lib/action';
 import { competitionPassed, sessionsOf } from '@/lib/utils';
 import { remapSessionIds } from '@/lib/isrSessions';
 import { readSignupChoices, samePhone, signupLinkActive } from '@/lib/signup';
+import { confirmSignup } from '@/lib/signupMail';
 
 const MAX_PENDING = 300; // לכל תחרות, נגד הצפה של הקישור הפתוח
 const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim().slice(0, max);
@@ -39,6 +40,7 @@ export async function joinByLink(_p: ActionResult, fd: FormData): Promise<Action
 
     const judge = await prisma.user.findUnique({ where: { email } });
     if (judge?.status === 'ACTIVE' && samePhone(judge.phone, phone)) {
+      const before = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId: judge.id } } });
       await prisma.$transaction([
         prisma.registration.upsert({
           where: { competitionId_judgeId: { competitionId, judgeId: judge.id } },
@@ -48,7 +50,8 @@ export async function joinByLink(_p: ActionResult, fd: FormData): Promise<Action
         prisma.pendingSignup.deleteMany({ where: { competitionId, email } }),
       ]);
       refresh(competitionId);
-      return 'נרשמת לתחרות בהצלחה. לעדכון ההצגות או הלינה אפשר למלא את הטופס שוב עם אותם מייל וטלפון.';
+      const mailed = confirmSignup(judge, comp, choices, before);
+      return (before ? 'ההרשמה עודכנה.' : 'נרשמת לתחרות בהצלחה.') + (mailed ? ' אישור יישלח אליך במייל.' : '') + ' לעדכון ההצגות או הלינה אפשר למלא את הטופס שוב עם אותם מייל וטלפון.';
     }
 
     const key = { competitionId_email: { competitionId, email } };
@@ -94,6 +97,7 @@ export async function approveSignup(_p: ActionResult, fd: FormData): Promise<Act
     if (pending.sessions.length && current.length && !sessions.length)
       throw new UserError('ההצגות שנבחרו בבקשה כבר לא קיימות. אפשר להוסיף את השופט/ת ידנית ולדחות את הבקשה.');
     const data = { sessions, lodging: pending.lodging, lodgingNights: pending.lodgingNights };
+    const before = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId: judge.id } } });
     await prisma.$transaction([
       prisma.registration.upsert({
         where: { competitionId_judgeId: { competitionId, judgeId: judge.id } },
@@ -104,7 +108,7 @@ export async function approveSignup(_p: ActionResult, fd: FormData): Promise<Act
     ]);
     await audit(me.id, 'אישור הרשמה מקישור', `${judge.firstName} ${judge.lastName}, ${pending.competition.name}`);
     refresh(competitionId);
-    return 'ההרשמה אושרה';
+    return confirmSignup(judge, pending.competition, data, before) ? 'ההרשמה אושרה, ואישור יישלח לשופט/ת במייל' : 'ההרשמה אושרה';
   });
 }
 
