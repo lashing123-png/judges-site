@@ -130,6 +130,13 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
         </Form>
       </div>
 
+      <div className="card" id="rules">
+        <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>חוקת השחייה</h3>
+        <p className="small muted" style={{ marginBottom: 12 }}>תקנון התחרויות של World Aquatics, בתוקף מפברואר 2026. באנגלית, 558 עמודים.</p>
+        {/* הקובץ ב-public, ומוגן בהתחברות דרך proxy.ts */}
+        <a className="jud-btn-primary" style={{ textDecoration: 'none' }} href="/files/world-aquatics-regulations-2026-02.pdf" target="_blank" rel="noreferrer">פתיחת הקובץ (PDF, ‏41MB)</a>
+      </div>
+
       <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 12 }}>התחרויות שבהן {own ? 'השתתפתי' : 'השתתפ/ה'}</h3>
         {/* סינון בלי טעינת העמוד מחדש ובלי קפיצה למעלה; ה-key מעדכן את השדות גם אחרי "ניקוי" */}
