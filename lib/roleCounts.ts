@@ -12,6 +12,8 @@ export function parseRange(p: { from?: string | null; to?: string | null }): Dat
   if (from && to && from > to) [from, to] = [to, from];
   return { from, to };
 }
+// תפקיד שלא ברשימה נספר כ"תפקיד אחר"
+const reportRole = (name: string) => (ROLE_OPTIONS.includes(name) ? name : OTHER_ROLE);
 const inRange = (day: string, r: DateRange) => (!r.from || day >= r.from) && (!r.to || day <= r.to);
 const dateWhere = (r: DateRange) =>
   r.from || r.to ? { date: { ...(r.from && { gte: new Date(r.from + 'T00:00:00Z') }), ...(r.to && { lte: new Date(r.to + 'T23:59:59.999Z') }) } } : {};
@@ -37,7 +39,7 @@ export async function roleCountsByJudge(r: DateRange = {}) {
   ]);
   const out = new Map<string, Record<string, number>>();
   const add = (judgeId: string, name: string, n: number) => {
-    const role = ROLE_OPTIONS.includes(name) ? name : OTHER_ROLE;
+    const role = reportRole(name);
     const m = out.get(judgeId) ?? {};
     m[role] = (m[role] ?? 0) + n;
     out.set(judgeId, m);
@@ -47,11 +49,12 @@ export async function roleCountsByJudge(r: DateRange = {}) {
   return out;
 }
 
-// בכמה תחרויות שונות שפט/ה כל שופט/ת (תחרות נספרת פעם אחת, גם עם כמה תפקידים או הצגות): שיבוצים באתר + היסטוריה מיובאת
-export async function competitionCountsByJudge(r: DateRange = {}) {
+// בכמה תחרויות שונות שפט/ה כל שופט/ת (תחרות נספרת פעם אחת, גם עם כמה תפקידים או הצגות): שיבוצים באתר + היסטוריה מיובאת.
+// roles: רק תחרויות שבהן שימש/ה באחד מהתפקידים האלה
+export async function competitionCountsByJudge(r: DateRange = {}, roles?: string[]) {
   const [assigned, history] = await Promise.all([
     siteAssignments(r),
-    prisma.judgingHistory.groupBy({ by: ['judgeId', 'competition', 'date', 'season'], where: { judgeId: { not: null }, ...dateWhere(r) } }),
+    prisma.judgingHistory.groupBy({ by: ['judgeId', 'competition', 'date', 'season', 'role'], where: { judgeId: { not: null }, ...dateWhere(r) } }),
   ]);
   const seen = new Map<string, Set<string>>();
   const add = (judgeId: string, key: string) => {
@@ -59,7 +62,8 @@ export async function competitionCountsByJudge(r: DateRange = {}) {
     s.add(key);
     seen.set(judgeId, s);
   };
-  for (const a of assigned) add(a.judgeId, a.competitionId);
-  for (const h of history) if (h.judgeId) add(h.judgeId, `${h.competition}|${h.date?.toISOString().slice(0, 10) ?? h.season ?? ''}`);
+  const wanted = (role: string) => !roles || roles.includes(reportRole(role));
+  for (const a of assigned) if (wanted(a.role)) add(a.judgeId, a.competitionId);
+  for (const h of history) if (h.judgeId && wanted(h.role)) add(h.judgeId, `${h.competition}|${h.date?.toISOString().slice(0, 10) ?? h.season ?? ''}`);
   return new Map([...seen].map(([id, s]) => [id, s.size]));
 }

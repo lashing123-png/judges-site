@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByName } from '@/lib/utils';
 import { REPORT_ROLES } from '@/lib/constants';
+import { pickRoles, roleColumns } from '@/lib/roleFilter';
 import { competitionCountsByJudge, parseRange, roleCountsByJudge } from '@/lib/roleCounts';
 
 export async function GET(req: Request) {
@@ -12,12 +13,14 @@ export async function GET(req: Request) {
 
   const q = new URL(req.url).searchParams;
   const range = parseRange({ from: q.get('from'), to: q.get('to') });
-  const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(range), competitionCountsByJudge(range)]);
+  const picked = pickRoles(q.getAll('role'), REPORT_ROLES);
+  const columns = roleColumns(picked);
+  const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(range), competitionCountsByJudge(range, picked.length ? columns : undefined)]);
   const rows = sortByName(users)
     .map((u) => {
       const row: Record<string, string | number> = { 'שם השופט': fullName(u) };
       let total = 0;
-      REPORT_ROLES.forEach((role) => {
+      columns.forEach((role) => {
         const n = byJudge.get(u.id)?.[role] ?? 0;
         row[role] = n || '';
         total += n;
@@ -25,13 +28,14 @@ export async function GET(req: Request) {
       row['סה״כ תפקידים'] = total;
       row['סה״כ תחרויות'] = compCounts.get(u.id) ?? 0;
       return row;
-    });
+    })
+    .filter((row) => !picked.length || Number(row['סה״כ תפקידים']) > 0);
 
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
   const day = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
   const period = range.from || range.to ? `תקופה: ${range.from ? day(range.from) : 'מההתחלה'} עד ${range.to ? day(range.to) : 'היום'}` : 'תקופה: כל התאריכים';
-  const ws = XLSX.utils.aoa_to_sheet([[period], []]);
+  const ws = XLSX.utils.aoa_to_sheet([[period], [`תפקידים: ${picked.join(', ') || 'כל התפקידים'}`]]);
   XLSX.utils.sheet_add_json(ws, rows, { origin: 'A3' });
   XLSX.utils.book_append_sheet(wb, ws, 'דוח כללי');
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
