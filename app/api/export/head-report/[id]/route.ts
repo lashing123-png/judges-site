@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
-import { fullName, lodgingLabel, mapSessionsOf, regCovers, regStatusLabel, regSessionsLabel, sessionFilter, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { fullName, lodgingLabel, mapSessionsOf, regCovers, regStatusLabel, regSessionsLabel, sessionFilter, sessionsOf, sortByJudgeName, WHOLE_COMPETITION } from '@/lib/utils';
 import { parseExperienceRoles, trainingLabel, volunteerName } from '@/lib/constants';
 import { fmtDate } from '@/components/DateText';
 
@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!user) return new Response('Unauthorized', { status: 401 });
   if (!(await canManage(user, params.id))) return new Response('Forbidden', { status: 403 });
 
-  const comp = await prisma.competition.findUnique({ where: { id: params.id }, include: { headJudges: { include: { judge: true } }, signatures: { select: { signerName: true, signedAt: true }, orderBy: { signedAt: 'asc' } } } });
+  const comp = await prisma.competition.findUnique({ where: { id: params.id }, include: { headJudges: { include: { judge: true } }, signatures: { select: { sessionId: true, signerName: true, signedAt: true }, orderBy: { signedAt: 'asc' } } } });
   if (!comp) return new Response('Not found', { status: 404 });
   const q = new URL(req.url).searchParams;
   const { day, session, sessions: shown } = sessionFilter(comp, { day: q.get('day'), session: q.get('session') });
@@ -28,6 +28,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const assigns = day ? allAssigns.filter((a) => shown.some((s) => s.id === a.sessionId)) : allAssigns;
   const notes = day ? allNotes.filter((n) => n.createdAt.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === day.id) : allNotes;
 
+  const signedBy = (sessionId: string) =>
+    comp.signatures.filter((x) => x.sessionId === sessionId).map((x) => `${x.signerName}, ${x.signedAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`).join(' | ') || 'לא נחתם';
+  const signSessions = session ? [session] : sessions;
+
   const summary = [
     ['תחרות', comp.name],
     ['תאריך', fmtDate(comp.date, comp.endDate)],
@@ -41,7 +45,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     ['לא הגיעו', regs.filter((r) => r.noShow).length],
     ['הצטרפו במקום', regs.filter((r) => r.walkIn).length],
     ['שיבוצים במפה', assigns.length],
-    ['חתימה דיגיטלית', comp.signatures.map((x) => `${x.signerName}, ${x.signedAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`).join(' | ') || 'לא נחתם'],
+    ['חתימה דיגיטלית, כל התחרות', signedBy(WHOLE_COMPETITION.id)],
+    ...(sessionsOf(comp.sessions).length > 1 ? signSessions.map((s) => [`חתימה דיגיטלית, ${s.label}`, signedBy(s.id)]) : []),
     ['הופק', new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })],
   ];
   const attendance = sortByJudgeName(regs).map((r) => ({
@@ -74,7 +79,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     ws['!cols'] = widths.map((wch) => ({ wch }));
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
-  add(XLSX.utils.aoa_to_sheet(summary), 'סיכום', [18, 60]);
+  add(XLSX.utils.aoa_to_sheet(summary), 'סיכום', [34, 60]);
   add(attendance.length ? XLSX.utils.json_to_sheet(attendance) : XLSX.utils.aoa_to_sheet([['אין שופטים רשומים']]), 'נוכחות', [22, 14, 22, 40, 8, 16, 28]);
   add(assignments.length ? XLSX.utils.json_to_sheet(assignments) : XLSX.utils.aoa_to_sheet([['אין שיבוצים במפה']]), 'שיבוצים', [26, 16, 24, 22]);
   add(noteRows.length ? XLSX.utils.json_to_sheet(noteRows) : XLSX.utils.aoa_to_sheet([['אין הערות']]), 'הערות', [20, 20, 80]);

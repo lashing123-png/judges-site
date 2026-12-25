@@ -6,7 +6,7 @@ import { assertManage } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { imageType } from '@/lib/photo';
-import { fullName } from '@/lib/utils';
+import { fullName, sessionsOf, WHOLE_COMPETITION } from '@/lib/utils';
 
 const MAX_BYTES = 300 * 1024;
 
@@ -16,25 +16,27 @@ function refresh(competitionId: string) {
   revalidatePath('/competitions');
 }
 
-// חתימה על דוח השופט/ת הראשי/ת: תמיד בשם מי שמחובר/ת, חתימה אחת לכל אחד/ת. לא נועלת את הדוח
-export async function signReport(input: { competitionId: string; image: string }): Promise<ActionResult> {
+// חתימה על דוח השופט/ת הראשי/ת: תמיד בשם מי שמחובר/ת, חתימה אחת לכל אחד/ת על כל הצגה או על כל התחרות. לא נועלת את הדוח
+export async function signReport(input: { competitionId: string; sessionId: string; image: string }): Promise<ActionResult> {
   return run(async () => {
     const competitionId = String(input.competitionId);
     const me = await assertManage(competitionId);
-    const comp = await prisma.competition.findUnique({ where: { id: competitionId }, select: { name: true } });
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId }, select: { name: true, sessions: true } });
     if (!comp) throw new UserError('התחרות לא נמצאה');
+    const session = [WHOLE_COMPETITION, ...sessionsOf(comp.sessions)].find((s) => s.id === input.sessionId);
+    if (!session) throw new UserError('ההצגה לא נמצאה. יש לרענן את הדף');
     const m = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(String(input.image));
     const data = Buffer.from(m?.[1] ?? '', 'base64');
     if (imageType(data) !== 'image/png' || data.length > MAX_BYTES) throw new UserError('החתימה לא נקלטה. יש לנקות ולחתום שוב');
     const row = { signerName: fullName(me), data, signedAt: new Date() };
     await prisma.reportSignature.upsert({
-      where: { competitionId_signerId: { competitionId, signerId: me.id } },
+      where: { competitionId_sessionId_signerId: { competitionId, sessionId: session.id, signerId: me.id } },
       update: row,
-      create: { competitionId, signerId: me.id, ...row },
+      create: { competitionId, sessionId: session.id, signerId: me.id, ...row },
     });
-    await audit(me.id, 'חתימה על דוח שופט ראשי', comp.name);
+    await audit(me.id, 'חתימה על דוח שופט ראשי', `${comp.name}, ${session.label}`);
     refresh(competitionId);
-    return 'הדוח נחתם';
+    return session === WHOLE_COMPETITION ? 'הדוח נחתם' : 'ההצגה נחתמה';
   });
 }
 

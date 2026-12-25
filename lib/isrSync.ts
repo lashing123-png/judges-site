@@ -1,6 +1,6 @@
 import { prisma } from './prisma';
 import { audit } from './audit';
-import { competitionEnded, sessionsOf, type Session } from './utils';
+import { competitionEnded, sessionsOf, WHOLE_COMPETITION, type Session } from './utils';
 import {
   LOGLIG_BASE,
   buildSessions,
@@ -181,7 +181,7 @@ export async function syncIsrCompetitions(actorId: string | null = null, seasonY
 
   const existing = await prisma.competition.findMany({
     where: { isrCompId: { in: swim.map((c) => c.compId) } },
-    include: { _count: { select: { assignments: true } } },
+    include: { _count: { select: { assignments: true, signatures: { where: { NOT: { sessionId: WHOLE_COMPETITION.id } } } } } },
   });
   const byId = new Map(existing.map((c) => [c.isrCompId!, c]));
   let created = 0, updated = 0, unchanged = 0, sessionsUpdated = 0, sessionsLocked = 0;
@@ -211,11 +211,11 @@ export async function syncIsrCompetitions(actorId: string | null = null, seasonY
     if (d && d.location && cur.location !== d.location) data.location = d.location;
     if (fileUrl && cur.statuteUrl !== fileUrl) data.statuteUrl = fileUrl;
 
-    // הצגות: רק אם הסנכרון מנהל אותן (לא הוגדרו ידנית), התחרות עוד לא עברה, ואין עדיין שיבוצים במפה
+    // הצגות: רק אם הסנכרון מנהל אותן (לא הוגדרו ידנית), התחרות עוד לא עברה, ואין עדיין שיבוצים במפה או חתימות על הצגות
     let remap = false;
     const curSessions = sessionsOf(cur.sessions);
     if (d && sessionsManagedBySync(curSessions) && !sameSessions(curSessions, d.sessions) && c.date.toISOString().slice(0, 10) >= today) {
-      if (cur._count.assignments > 0) sessionsLocked++;
+      if (cur._count.assignments > 0 || cur._count.signatures > 0) sessionsLocked++;
       else {
         data.sessions = d.sessions;
         remap = true;

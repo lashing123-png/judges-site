@@ -92,6 +92,7 @@ model Competition {
 model ReportSignature {
   id            String   @id @default(cuid())
   competitionId String
+  sessionId     String   @default("all") // מזהה הצגה, או all לדוח של כל התחרות
   signerId      String?
   signerName    String
   data          Bytes // PNG
@@ -100,7 +101,7 @@ model ReportSignature {
   competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   signer      User?       @relation(fields: [signerId], references: [id], onDelete: SetNull)
 
-  @@unique([competitionId, signerId])
+  @@unique([competitionId, sessionId, signerId])
 }
 
 // הרשמה דרך הקישור שלא זוהתה לפי מייל + טלפון: ממתינה לאישור מי שמנהל/ת את התחרות

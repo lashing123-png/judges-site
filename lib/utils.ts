@@ -22,6 +22,14 @@ export const mapSessionsOf = (j: unknown): Session[] => {
   return s.length ? s : [WHOLE_COMPETITION];
 };
 
+// תחרות נחשבת חתומה כשנחתם הדוח של כל התחרות, או כשנחתמו כל ההצגות שלה
+export function signState(sessionsJson: unknown, signatures: { sessionId: string }[]) {
+  const has = new Set(signatures.map((x) => x.sessionId));
+  const sessions = sessionsOf(sessionsJson);
+  const done = sessions.filter((s) => has.has(s.id)).length;
+  return { signed: has.has(WHOLE_COMPETITION.id) || (sessions.length > 0 && done === sessions.length), done, total: sessions.length };
+}
+
 // הרשמה בלי הצגות מסומנות = זמינות לכל התחרות (למשל תחרות מאתר האיגוד שעוד לא חולקה להצגות)
 export const regCovers = (regSessions: string[], sessionId: string) =>
   sessionId === WHOLE_COMPETITION.id || regSessions.length === 0 || regSessions.includes(sessionId);

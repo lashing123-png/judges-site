@@ -7,7 +7,7 @@ const W = 900;
 const H = 300;
 
 // חלון חתימה באצבע, בעט או בעכבר. הקנבס בגודל קבוע, כך שסיבוב הטלפון לא מוחק את החתימה
-export default function SignaturePad({ competitionId, name }: { competitionId: string; name: string }) {
+export default function SignaturePad({ competitionId, sessionId, submit, name }: { competitionId: string; sessionId: string; submit: string; name: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
   const [length, setLength] = useState(0); // אורך הקו שצויר, כדי לא לקבל חתימה ריקה או נקודה
@@ -66,12 +66,12 @@ export default function SignaturePad({ competitionId, name }: { competitionId: s
           disabled={!drawn || pending}
           onClick={() =>
             start(async () => {
-              const r = await signReport({ competitionId, image: ref.current!.toDataURL('image/png') });
+              const r = await signReport({ competitionId, sessionId, image: ref.current!.toDataURL('image/png') });
               if (!r.ok) setErr(r.message);
             })
           }
         >
-          {pending ? '...' : 'חתימה על הדוח'}
+          {pending ? '...' : submit}
         </button>
         <button type="button" className="jud-btn-ghost" disabled={!length || pending} onClick={clear}>ניקוי</button>
       </div>

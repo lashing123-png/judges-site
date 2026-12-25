@@ -114,6 +114,9 @@ tr.row-active td{background:var(--primary-tint)}
 /* חתימה דיגיטלית: רקע לבן תמיד, כדי שהחתימה תיראה גם במצב כהה */
 .sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:2px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
 .sign-img{display:block;width:240px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.sign-open>summary{display:inline-block;padding:7px 14px;border:1px solid var(--link);border-radius:8px;color:var(--link);font-weight:600;cursor:pointer;list-style:none}
+.sign-open>summary::-webkit-details-marker{display:none}
+.sign-open[open]>summary{margin-bottom:12px}
 /* תחרות שהדוח שלה נחתם */
 .jud-table tbody tr.signed-row,.jud-table tbody tr.signed-row td,.person.signed-row{background:color-mix(in srgb,var(--assigned) 18%,var(--surface))}
 .person.signed-row,.jud-table.cards tbody tr.signed-row{border-color:var(--assigned)}
