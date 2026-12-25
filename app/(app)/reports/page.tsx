@@ -4,12 +4,11 @@ import { fullName, lodgingLabel, regSessionsLabel, regStatusLabel, sessionsOf, s
 import TableSearch from '@/components/TableSearch';
 import Phone from '@/components/Phone';
 import GeneralReportTable, { type GeneralRow } from '@/components/GeneralReportTable';
-import RoleFilter from '@/components/RoleFilter';
-import { REPORT_ROLES } from '@/lib/constants';
-import { competitionRoles, pickRoles, roleColumns, UNASSIGNED } from '@/lib/roleFilter';
+import CertFilter from '@/components/CertFilter';
+import { certsLabel, matchesCerts, pickCerts } from '@/lib/certFilter';
 import { competitionCountsByJudge, parseRange, roleCountsByJudge } from '@/lib/roleCounts';
 
-export default async function ReportsPage(props: { searchParams: Promise<{ c?: string; from?: string; to?: string; role?: string | string[]; crole?: string | string[] }> }) {
+export default async function ReportsPage(props: { searchParams: Promise<{ c?: string; from?: string; to?: string; cert?: string | string[]; ccert?: string | string[] }> }) {
   const searchParams = await props.searchParams;
   const user = await requireUser();
   const ids = await managedCompetitionIds(user);
@@ -22,19 +21,17 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
   const allRegs = comp ? sortByJudgeName(await prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } })) : [];
   const sessions = comp ? sessionsOf(comp.sessions) : [];
 
-  // סינון לפי תפקיד: crole בדוח הרישום (מה ששובץ בתחרות), role בדוח הכללי
-  const compRoles = competitionRoles(comp ? await prisma.assignment.findMany({ where: { competitionId: comp.id }, select: { judgeId: true, role: true } }) : []);
-  const cPicked = pickRoles(searchParams.crole, compRoles.options);
-  const regs = allRegs.filter((r) => compRoles.matches(r.judgeId, cPicked));
-  const picked = pickRoles(searchParams.role, REPORT_ROLES);
-  const columns = roleColumns(picked);
+  // סינון לפי ההסמכה בכרטיס השופט/ת: ccert בדוח הרישום, cert בדוח הכללי
+  const cPicked = pickCerts(searchParams.ccert);
+  const regs = allRegs.filter((r) => matchesCerts(r.judge.roleExperience, cPicked));
+  const picked = pickCerts(searchParams.cert);
 
   const range = parseRange(searchParams);
   const filtered = !!(range.from || range.to);
-  const qs = (o: { c?: string; from?: string; to?: string; role?: string[]; crole?: string[] }) =>
+  const qs = (o: { c?: string; from?: string; to?: string; cert?: string[]; ccert?: string[] }) =>
     new URLSearchParams(Object.entries(o).flatMap(([k, v]) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => [k, x]))).toString();
-  const state = { c: comp?.id, from: range.from, to: range.to, role: picked, crole: cPicked };
-  const generalQs = qs({ from: range.from, to: range.to, role: picked });
+  const state = { c: comp?.id, from: range.from, to: range.to, cert: picked, ccert: cPicked };
+  const generalQs = qs({ from: range.from, to: range.to, cert: picked });
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
   const seasonStart = `${+today.slice(0, 4) - (+today.slice(5, 7) < 9 ? 1 : 0)}-09-01`;
   const quick = [
@@ -46,13 +43,15 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
     `/reports?${qs({ ...state, from, to })}#general`;
 
   let matrix: GeneralRow[] = [];
+  let judges: { roleExperience: string }[] = [];
   if (user.isAdmin) {
-    const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(range), competitionCountsByJudge(range, picked.length ? columns : undefined)]);
-    matrix = sortByName(users).map((u) => {
+    const [users, byJudge, compCounts] = await Promise.all([prisma.user.findMany({ where: { status: 'ACTIVE' } }), roleCountsByJudge(range), competitionCountsByJudge(range)]);
+    judges = users;
+    matrix = sortByName(users.filter((u) => matchesCerts(u.roleExperience, picked))).map((u) => {
       const counts = byJudge.get(u.id) ?? {};
-      const total = columns.reduce((n, r) => n + (counts[r] ?? 0), 0);
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
       return { id: u.id, name: fullName(u), club: u.club, counts, total, competitions: compCounts.get(u.id) ?? 0 };
-    }).filter((row) => !picked.length || row.total > 0);
+    });
   }
 
   return (
@@ -62,7 +61,7 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
           <div className="row between" style={{ marginBottom: 12 }}>
             <div>
               <h2 className="jud-heading h2">דוח רישום לתחרות</h2>
-              <p className="small muted">שם, טלפון, הצגות, תפקידים ולינה, לפי תחרות נבחרת.</p>
+              <p className="small muted">שם, טלפון, הסמכות, הצגות ולינה, לפי תחרות נבחרת.</p>
             </div>
             <div className="row">
               <form method="get" className="row">
@@ -71,25 +70,25 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
                 </select>
                 {range.from && <input type="hidden" name="from" value={range.from} />}
                 {range.to && <input type="hidden" name="to" value={range.to} />}
-                {picked.map((r) => <input key={r} type="hidden" name="role" value={r} />)}
+                {picked.map((r) => <input key={r} type="hidden" name="cert" value={r} />)}
                 <button className="jud-btn-ghost" type="submit">הצגה</button>
               </form>
-              <a className="jud-btn-ghost" href={`/api/export/registrations/${comp.id}${cPicked.length ? `?${qs({ crole: cPicked })}` : ''}`}>ייצוא ל-Excel</a>
+              <a className="jud-btn-ghost" href={`/api/export/registrations/${comp.id}${cPicked.length ? `?${qs({ ccert: cPicked })}` : ''}`}>ייצוא ל-Excel</a>
             </div>
           </div>
-          {compRoles.options.length > 0 && <RoleFilter options={compRoles.options} picked={cPicked} href={(crole) => `/reports?${qs({ ...state, crole })}`} />}
+          <CertFilter judges={allRegs.map((r) => r.judge)} picked={cPicked} href={(ccert) => `/reports?${qs({ ...state, ccert })}`} />
           {regs.length > 0 && <TableSearch scope="[data-report-regs]" />}
           <div className="tblwrap" data-report-regs>
             <table className="jud-table cards">
-              <thead><tr><th>שם השופט</th><th>טלפון</th><th>הצגות</th><th>תפקידים</th><th>לינה</th><th>סטטוס</th></tr></thead>
+              <thead><tr><th>שם השופט</th><th>טלפון</th><th>הסמכות</th><th>הצגות</th><th>לינה</th><th>סטטוס</th></tr></thead>
               <tbody>
-                {regs.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 16 }}>{allRegs.length ? 'אין שופטים בתפקידים שנבחרו' : 'אין רישומים לתחרות זו'}</td></tr>}
+                {regs.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: 'center', padding: 16 }}>{allRegs.length ? 'אין שופטים עם ההסמכות שנבחרו' : 'אין רישומים לתחרות זו'}</td></tr>}
                 {regs.map((r) => (
                   <tr key={r.id} data-search={`${fullName(r.judge)} ${r.judge.club}`}>
                     <td>{fullName(r.judge)}</td>
                     <td><Phone value={r.judge.phone} /></td>
+                    <td className="small">{certsLabel(r.judge.roleExperience) || '—'}</td>
                     <td className="small">{regSessionsLabel(r.sessions, sessions)}</td>
-                    <td className="small">{compRoles.rolesOf(r.judgeId).join(', ') || <span className="muted">{UNASSIGNED}</span>}</td>
                     <td>{lodgingLabel(r)}</td>
                     <td className="small">{regStatusLabel(r)}</td>
                   </tr>
@@ -111,8 +110,8 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
           </div>
           <form method="get" action="/reports#general" className="row end" style={{ marginBottom: 8 }}>
             {comp && <input type="hidden" name="c" value={comp.id} />}
-            {picked.map((r) => <input key={r} type="hidden" name="role" value={r} />)}
-            {cPicked.map((r) => <input key={r} type="hidden" name="crole" value={r} />)}
+            {picked.map((r) => <input key={r} type="hidden" name="cert" value={r} />)}
+            {cPicked.map((r) => <input key={r} type="hidden" name="ccert" value={r} />)}
             <div>
               <label className="lbl" htmlFor="gen-from">מתאריך</label>
               <input id="gen-from" className="jud-input jud-mono" type="date" name="from" defaultValue={range.from ?? ''} key={`f${range.from}`} />
@@ -129,16 +128,16 @@ export default async function ReportsPage(props: { searchParams: Promise<{ c?: s
               <a key={x.label} className={`jud-btn-ghost sm ${range.from === x.from && (range.to ?? '') === x.to ? 'on' : ''}`} href={reportHref(x.from, x.to)} style={{ textDecoration: 'none' }}>{x.label}</a>
             ))}
           </div>
-          <RoleFilter options={REPORT_ROLES} picked={picked} href={(role) => `/reports?${qs({ ...state, role })}`} />
+          <CertFilter judges={judges} picked={picked} href={(cert) => `/reports?${qs({ ...state, cert })}`} />
           <p className="small" role="status" style={{ marginBottom: 10 }}>
             {filtered
               ? <>מוצגים תפקידים ותחרויות {range.from ? `מ-${range.from.split('-').reverse().join('/')}` : 'מההתחלה'} {range.to ? `עד ${range.to.split('-').reverse().join('/')}` : 'עד היום'}. שיבוץ נספר לפי יום ההצגה.</>
               : <span className="muted">מוצגים כל התאריכים.</span>}
-            {picked.length > 0 && <> מוצגים רק שופטים ששימשו בתפקידים שנבחרו, והסיכומים נספרים לפי התפקידים האלה.</>}
+            {picked.length > 0 && <> מוצגים רק שופטים שההסמכה שנבחרה מסומנת בכרטיס שלהם.</>}
           </p>
           <TableSearch scope="[data-report-general]" />
           <div className="tblwrap" data-report-general>
-            <GeneralReportTable key={picked.join()} rows={matrix} roles={columns} />
+            <GeneralReportTable rows={matrix} />
           </div>
         </div>
       )}

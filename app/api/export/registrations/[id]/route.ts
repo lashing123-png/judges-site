@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
 import { fullName, lodgingLabel, regSessionsLabel, regStatusLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
-import { competitionRoles, pickRoles, UNASSIGNED } from '@/lib/roleFilter';
+import { certsLabel, matchesCerts, pickCerts } from '@/lib/certFilter';
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const params = await ctx.params;
@@ -16,14 +16,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const sessions = sessionsOf(comp.sessions);
   const regs = await prisma.registration.findMany({ where: { competitionId: comp.id }, include: { judge: true } });
 
-  const roles = competitionRoles(await prisma.assignment.findMany({ where: { competitionId: comp.id }, select: { judgeId: true, role: true } }));
-  const picked = pickRoles(new URL(req.url).searchParams.getAll('crole'), roles.options);
+  const picked = pickCerts(new URL(req.url).searchParams.getAll('ccert'));
 
-  const rows = sortByJudgeName(regs.filter((r) => roles.matches(r.judgeId, picked))).map((r) => ({
+  const rows = sortByJudgeName(regs.filter((r) => matchesCerts(r.judge.roleExperience, picked))).map((r) => ({
     'שם השופט': fullName(r.judge),
     'טלפון': r.judge.phone,
     'הצגות': regSessionsLabel(r.sessions, sessions),
-    'תפקידים': roles.rolesOf(r.judgeId).join(', ') || UNASSIGNED,
+    'הסמכות': certsLabel(r.judge.roleExperience),
     'לינה': lodgingLabel(r),
     'סטטוס': regStatusLabel(r),
   }));

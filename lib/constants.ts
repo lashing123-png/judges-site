@@ -84,12 +84,12 @@ export const normalizeRole = (s: string) => {
 };
 
 // אילו הסמכות (מכרטיס השופט/ת) מתאימות לכל תפקיד בעמדה. לתפקיד משולב צריך הסמכה מכל קבוצה.
-const HEAD = ['שופט ראשי ליגה', 'שופט ראשי מחוזי', 'שופט ראשי ארצי', 'שופט ראשי בינ"ל'];
-const STARTER = ['מזניק מחוזי', 'מזניק ארצי', 'מזניק בינ"ל'];
+export const HEAD_CERTS = ['שופט ראשי ליגה', 'שופט ראשי מחוזי', 'שופט ראשי ארצי', 'שופט ראשי בינ"ל'];
+export const STARTER_CERTS = ['מזניק מחוזי', 'מזניק ארצי', 'מזניק בינ"ל'];
 const ROLE_CERTS: Record<string, string[][]> = {
-  'שופט/ת ראשי/ת': [HEAD],
-  'מזניק/ה': [STARTER],
-  'שופט/ת ראשי/ת ומזניק/ה': [HEAD, STARTER],
+  'שופט/ת ראשי/ת': [HEAD_CERTS],
+  'מזניק/ה': [STARTER_CERTS],
+  'שופט/ת ראשי/ת ומזניק/ה': [HEAD_CERTS, STARTER_CERTS],
   'סגנון': [['שופט סגנון']],
   'הצבות': [['מציב']],
   'מודד/ת זמנים': [['מודד זמן']],
@@ -106,7 +106,7 @@ export const isCertifiedFor = (role: string, certs: string[]) => {
 // נשמר בעמודת roleExperience כטקסט, תפקיד בכל שורה.
 export const parseExperienceRoles = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 // פרופיל הרשאה "שופט/ת ראשי/ת": מי שמסומן/ת בכרטיס כשופט ראשי בדרג כלשהו (ליגה, מחוזי, ארצי, בינ"ל)
-export const hasHeadProfile = (roleExperience: string) => parseExperienceRoles(roleExperience).some((r) => HEAD.includes(r));
+export const hasHeadProfile = (roleExperience: string) => parseExperienceRoles(roleExperience).some((r) => HEAD_CERTS.includes(r));
 export const serializeExperienceRoles = (roles: string[]) =>
   CARD_ROLES.filter((r) => roles.includes(r)).join('\n');
 
