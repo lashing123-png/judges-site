@@ -7,6 +7,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const tabs = [
     { href: '/admin', label: 'שופטים וחשבונות' },
     { href: '/admin/competitions', label: 'תחרויות' },
+    { href: '/admin/activities', label: 'קורסים ובינ״ל' },
     { href: '/admin/layouts', label: 'תבניות מפת בריכה' },
     { href: '/admin/audit', label: 'יומן פעולות' },
   ];
