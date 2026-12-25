@@ -10,6 +10,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const items = [
     { href: '/profile', label: 'כרטיס שופט/ת' },
     { href: '/competitions', label: 'תחרויות' },
+    { href: '/rules', label: 'חוקה ודפי עזר' },
   ];
   const head = managesAll(user) || managed.length > 0;
   if (head) items.push({ href: '/head', label: 'שופטים ראשיים' });
