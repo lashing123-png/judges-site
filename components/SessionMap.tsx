@@ -6,9 +6,10 @@ import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
 import { ROLE_OPTIONS, TIMER_ROLE, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
+import ClubSelect from './ClubSelect';
 import JudgeSelect from './JudgeSelect';
 
-type Assigned = Record<string, AssignedInfo & { judgeId: string | null; role: string }>;
+type Assigned = Record<string, AssignedInfo & { judgeId: string | null; role: string; volunteerClub?: string }>;
 
 // לכל שופט/ת: הסמכות, ולכל תפקיד: מספר פעמים ותאריך אחרון (YYYY-MM-DD) מההיסטוריה ומשיבוצים קודמים באתר
 export type JudgeStats = { certs: string[]; roles: Record<string, { count: number; last: string }> };
@@ -43,6 +44,7 @@ export default function SessionMap(props: {
   const router = useRouter();
   const [open, setOpen] = useState<Position | null>(null);
   const [judge, setJudge] = useState('');
+  const [club, setClub] = useState(''); // האגודה של המתנדב מהקהל
   const [role, setRole] = useState('');
   const [err, setErr] = useState('');
   const [extra, setExtra] = useState<string[]>([]); // עמדות נוספות לאותו/ה שופט/ת, בשמירה אחת
@@ -58,6 +60,7 @@ export default function SessionMap(props: {
   function pick(p: Position) {
     const a = assigned[p.id];
     setJudge(a ? a.judgeId ?? VOLUNTEER : '');
+    setClub(a?.volunteerClub ?? '');
     setRole(a?.role ?? p.defaultRole);
     setExtra([]);
     setErr('');
@@ -73,6 +76,7 @@ export default function SessionMap(props: {
         positionId: open.id,
         judgeId: clear || judge === VOLUNTEER ? null : judge || null,
         volunteer: !clear && judge === VOLUNTEER,
+        volunteerClub: club,
         role,
         extra: clear || judge === VOLUNTEER ? [] : extra,
       });
@@ -118,6 +122,7 @@ export default function SessionMap(props: {
             >
               {judge === VOLUNTEER ? '✓ ' : ''}{VOLUNTEER_LABEL} <span className="small muted" style={{ fontWeight: 400 }}>(ללא שם)</span>
             </button>
+            {judge === VOLUNTEER && <div style={{ marginBottom: 12 }}><ClubSelect value={club} onChange={setClub} /></div>}
             {present.length === 0 ? (
               <div className="small muted" style={{ background: 'var(--lock-tint)', borderRadius: 6, padding: '8px 10px' }}>
                 אין שופטים רשומים ונוכחים להצגה זו. אפשר להוסיף שופט/ת דרך "הוספת שופט/ת ללא רישום מראש".

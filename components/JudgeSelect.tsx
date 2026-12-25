@@ -32,6 +32,10 @@ export default function JudgeSelect({
     onChange?.(id);
   };
   // איפוס הטופס (אחרי שמירה מוצלחת) מנקה גם את החיפוש והבחירה
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
   const selRef = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     const form = selRef.current?.form;
@@ -39,6 +43,7 @@ export default function JudgeSelect({
     const onReset = () => {
       setQ('');
       setInner('');
+      onChangeRef.current?.('');
     };
     form.addEventListener('reset', onReset);
     return () => form.removeEventListener('reset', onReset);

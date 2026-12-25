@@ -98,6 +98,7 @@ export const DEFAULT_EXPERIENCE = serializeExperienceRoles(['מודד זמן', '
 
 // עמדה במפה שמאיישים בלי שופט/ת: בלי שם, ולא נספרת לאף אחד/ת
 export const VOLUNTEER_LABEL = 'מתנדב מהקהל';
+export const volunteerName = (club: string) => (club ? `${VOLUNTEER_LABEL} (${club})` : VOLUNTEER_LABEL);
 export const VOLUNTEER_ID = 'volunteer'; // ערך הבחירה שלו בטופס, במקום מזהה שופט/ת
 
 // תפקיד שאין לו עמדה במפה (כרוז, מזכירות...): נשמר כשיבוץ רגיל, עם מזהה עמדה שמתחיל ב-x~

@@ -4,10 +4,11 @@ import { prisma } from '@/lib/prisma';
 import { requireUser, canManage, canView } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
 import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionFilter, sessionsOf, sortByName } from '@/lib/utils';
-import { isOffMap, isTraineeRole, parseExperienceRoles, VOLUNTEER_ID, VOLUNTEER_LABEL } from '@/lib/constants';
+import { isOffMap, isTraineeRole, parseExperienceRoles, volunteerName } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
 import SessionMap, { type JudgeStats } from '@/components/SessionMap';
+import { PersonField } from '@/components/ClubSelect';
 import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
 import Phone from '@/components/Phone';
@@ -296,10 +297,10 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
       {filter.sessions.map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
-        const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string }> = {};
+        const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string; volunteerClub?: string }> = {};
         sessAssigns.forEach((a) => {
           assigned[a.positionId] = !a.judge
-            ? { initials: 'מת', name: VOLUNTEER_LABEL, judgeId: null, role: a.role }
+            ? { initials: 'מת', name: volunteerName(a.volunteerClub), judgeId: null, role: a.role, volunteerClub: a.volunteerClub }
             : { initials: `${a.judge.firstName[0] ?? '?'}${a.judge.lastName[0] ?? '?'}`, name: fullName(a.judge), judgeId: a.judgeId, role: a.role };
         });
         const offMap = sessAssigns.filter((a) => isOffMap(a.positionId)).sort((a, b) => a.positionLabel.localeCompare(b.positionLabel, 'he'));
@@ -324,7 +325,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               <div className="stack" style={{ gap: 6, marginBottom: 12 }}>
                 {offMap.map((a) => (
                   <div key={a.id} className="note-item row between" style={{ gap: 8 }}>
-                    <span><b>{a.positionLabel}</b>: <span className={isTraineeRole(a.role) ? 'trainee-name' : 'assigned-name'}>{a.judge ? fullName(a.judge) : VOLUNTEER_LABEL}</span></span>
+                    <span><b>{a.positionLabel}</b>: <span className={isTraineeRole(a.role) ? 'trainee-name' : 'assigned-name'}>{a.judge ? fullName(a.judge) : volunteerName(a.volunteerClub)}</span></span>
                     {manage && <Form action={removeOffMapRole} submit="הסרה" submitClass="jud-btn-ghost sm danger" inline>
                       <input type="hidden" name="competitionId" value={comp.id} />
                       <input type="hidden" name="sessionId" value={s.id} />
@@ -343,7 +344,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               </div>
               <div style={{ minWidth: 220 }}>
                 <label className="lbl">שופט/ת</label>
-                <JudgeSelect name="judgeId" required judges={[...present.map((j) => ({ id: j.id, name: j.name, extra: j.club })), { id: VOLUNTEER_ID, name: VOLUNTEER_LABEL }]} />
+                <PersonField judges={present.map((j) => ({ id: j.id, name: j.name, extra: j.club }))} />
               </div>
             </Form>}
             {manage && sessAssigns.length > 0 && (

@@ -143,6 +143,7 @@ model Assignment {
   positionLabel String
   role          String
   judgeId       String? // ריק = מתנדב מהקהל (עמדה מאוישת בלי שופט/ת ובלי שם)
+  volunteerClub String   @default("") // האגודה של המתנדב מהקהל, אם נבחרה
   assignedById  String?
   assignedAt    DateTime @default(now()) @updatedAt
 

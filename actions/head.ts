@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { assertManage, assertUser } from '@/lib/authz';
 import { run, UserError, type ActionResult } from '@/lib/action';
+import { CLUBS } from '@/lib/clubs';
 import { isOffMap, newOffMapId, normalizeRole, ROLE_OPTIONS, VOLUNTEER_ID } from '@/lib/constants';
 import { mapSessionsOf, regCovers, sessionsOf } from '@/lib/utils';
 import { layoutForCompetition } from '@/lib/layouts';
@@ -138,6 +139,13 @@ export async function setCompetitionLayout(_p: ActionResult, fd: FormData): Prom
   });
 }
 
+// האגודה של המתנדב מהקהל: ריק, או אחת מהרשימה
+function readClub(club: unknown) {
+  const c = String(club ?? '');
+  if (c && !CLUBS.includes(c)) throw new UserError('האגודה לא נמצאה ברשימה');
+  return c;
+}
+
 // תפקיד בהצגה שאין לו עמדה במפה: שם חופשי, עם שופט/ת נוכח/ת או מתנדב מהקהל
 export async function addOffMapRole(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
@@ -153,6 +161,7 @@ export async function addOffMapRole(_p: ActionResult, fd: FormData): Promise<Act
     if (!comp) throw new UserError('התחרות לא נמצאה');
     if (!mapSessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
     const judgeId = chosen === VOLUNTEER_ID ? null : chosen;
+    const volunteerClub = judgeId ? '' : readClub(str(fd, 'volunteerClub'));
     if (judgeId) {
       const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
       if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
@@ -160,7 +169,7 @@ export async function addOffMapRole(_p: ActionResult, fd: FormData): Promise<Act
     }
     // שם שזהה לתפקיד מוכר נשמר כתפקיד הזה, כדי שייספר בעמודה שלו בדוחות
     await prisma.assignment.create({
-      data: { competitionId, sessionId, positionId: newOffMapId(), positionLabel: label, role: normalizeRole(label), judgeId, assignedById: me.id },
+      data: { competitionId, sessionId, positionId: newOffMapId(), positionLabel: label, role: normalizeRole(label), judgeId, volunteerClub, assignedById: me.id },
     });
     refresh(competitionId);
     return 'התפקיד נוסף';
@@ -198,6 +207,7 @@ export async function assignPosition(input: {
   positionId: string;
   judgeId: string | null;
   volunteer?: boolean; // מתנדב מהקהל: העמדה מאוישת בלי שופט/ת
+  volunteerClub?: string;
   role: string;
   extra?: string[]; // עמדות פנויות נוספות לאותו/ה שופט/ת, כל אחת בתפקיד הרגיל שלה
 }): Promise<ActionResult> {
@@ -205,6 +215,7 @@ export async function assignPosition(input: {
     const { competitionId, sessionId, positionId, role } = input;
     const volunteer = input.volunteer === true;
     const judgeId = volunteer ? null : input.judgeId;
+    const volunteerClub = volunteer ? readClub(input.volunteerClub) : '';
     await assertManage(competitionId);
     const me = await assertUser();
     const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
@@ -242,8 +253,8 @@ export async function assignPosition(input: {
     await prisma.$transaction([
       prisma.assignment.upsert({
         where: { competitionId_sessionId_positionId: { competitionId, sessionId, positionId } },
-        update: { judgeId, role, positionLabel: pos.label, assignedById: me.id },
-        create: { competitionId, sessionId, positionId, positionLabel: pos.label, role, judgeId, assignedById: me.id },
+        update: { judgeId, volunteerClub, role, positionLabel: pos.label, assignedById: me.id },
+        create: { competitionId, sessionId, positionId, positionLabel: pos.label, role, judgeId, volunteerClub, assignedById: me.id },
       }),
       prisma.assignment.createMany({
         data: extra.map((p) => ({ competitionId, sessionId, positionId: p.id, positionLabel: p.label, role: p.defaultRole, judgeId, assignedById: me.id })),
