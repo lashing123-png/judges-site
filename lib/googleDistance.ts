@@ -1,8 +1,30 @@
+import { prisma } from './prisma';
+
 // מרחק נסיעה ברכב לפי Google Maps (Routes API). המפתח נשמר רק בשרת: GOOGLE_MAPS_API_KEY
 export type Distance = { km: number | null; note: string };
 
 const URL_ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const PARALLEL = 10;
+
+// Google נותנת 10,000 בקשות בחינם בחודש. האתר עוצר לפני כן, ומשם הדוח ממשיך עם מרחקים משוערים
+const MONTHLY_CAP = 9000;
+const CAP_NOTE = 'המכסה החינמית של Google Maps לחודש הזה נוצלה';
+
+// שומר מקום ל-n בקשות לפני ששולחים אותן, כך שגם שני דוחות במקביל לא עוברים את המכסה.
+// בקשה שנכשלה נספרת גם היא. אם אי אפשר לספור, לא שולחים. חודש החיוב של Google הוא לפי שעון קליפורניה
+async function reserve(n: number): Promise<'ok' | 'full' | 'error'> {
+  if (n > MONTHLY_CAP) return 'full';
+  const month = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }).slice(0, 7);
+  try {
+    await prisma.mapsUsage.createMany({ data: { month }, skipDuplicates: true });
+    // התנאי וההוספה הם פעולה אחת במסד
+    const r = await prisma.mapsUsage.updateMany({ where: { month, count: { lte: MONTHLY_CAP - n } }, data: { count: { increment: n } } });
+    return r.count ? 'ok' : 'full';
+  } catch (e) {
+    console.error('MapsUsage', e instanceof Error ? e.message : e);
+    return 'error';
+  }
+}
 
 export const distanceReady = () => !!process.env.GOOGLE_MAPS_API_KEY;
 
@@ -50,7 +72,14 @@ export async function distancesTo(to: string, origins: string[]): Promise<Map<st
   const out = new Map<string, Distance>();
   const list = [...new Set(origins.filter(Boolean))];
   if (!key || !to) return out;
-  for (let i = 0; i < list.length; i += PARALLEL)
-    await Promise.all(list.slice(i, i + PARALLEL).map(async (a) => out.set(a, await one(a, to, key))));
+  for (let i = 0; i < list.length; i += PARALLEL) {
+    const part = list.slice(i, i + PARALLEL);
+    const room = await reserve(part.length);
+    if (room !== 'ok') {
+      for (const a of list.slice(i)) out.set(a, { km: null, note: room === 'full' ? CAP_NOTE : 'לא ניתן לבדוק את המכסה של Google Maps' });
+      break;
+    }
+    await Promise.all(part.map(async (a) => out.set(a, await one(a, to, key))));
+  }
   return out;
 }

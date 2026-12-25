@@ -210,6 +210,12 @@ model IsrIgnoredCompetition {
   createdAt DateTime @default(now())
 }
 
+// כמה בקשות נשלחו ל-Google Maps בכל חודש (YYYY-MM), כדי לא לעבור את המכסה החינמית (lib/googleDistance.ts)
+model MapsUsage {
+  month String @id
+  count Int    @default(0)
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   actorId   String?
