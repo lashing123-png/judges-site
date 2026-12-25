@@ -13,6 +13,7 @@ import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
 import Phone from '@/components/Phone';
 import JudgeName from '@/components/JudgeName';
+import JudgeSpots from '@/components/JudgeSpots';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
@@ -84,8 +85,9 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   for (const a of pastAssigns) bump(a.judgeId, a.role, 1, a.competition.date);
   const byName = (a: (typeof regs)[number], b: (typeof regs)[number]) => compareNames(a.judge, b.judge);
 
+  type Assigned = Record<string, { initials: string; name: string; judgeId: string | null; role: string; volunteerClub?: string }>;
   // טבלת נוכחות לכל הצגה, עם עמודת שיבוץ במפה
-  const attendance = (list: typeof regs, sessAssigns: typeof assigns, s: { id: string; label: string }) => (
+  const attendance = (list: typeof regs, sessAssigns: typeof assigns, s: { id: string; label: string }, assigned: Assigned) => (
     <div className="tblwrap" data-attendance>
       <table className="jud-table cards">
         <thead><tr><th>שם</th>{manage && <th>טלפון</th>}<th>לינה</th><th>שיבוץ</th>{manage && <th>נוכחות</th>}</tr></thead>
@@ -102,7 +104,11 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
                 </td>
                 {manage && <td><Phone value={r.judge.phone} /></td>}
                 <td>{r.lodging ? <span className="jud-chip chip-ok">{lodgingLabel(r)}</span> : '—'}</td>
-                <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : 'assigned-name'}>{x.positionLabel}</div>) : '— טרם שובץ —'}</td>
+                <td className="small">{spots.length ? spots.map((x) => <div key={x.id} className={isTraineeRole(x.role) ? 'trainee-name' : 'assigned-name'}>{x.positionLabel}</div>) : '— טרם שובץ —'}
+                  {manage && layout && !r.noShow && (
+                    <div><JudgeSpots competitionId={comp.id} sessionId={s.id} title={s.label} judge={{ id: r.judgeId, name: fullName(r.judge) }} positions={layout.positions} assigned={assigned} certs={stats[r.judgeId]?.certs ?? []} /></div>
+                  )}
+                </td>
                 {manage && <td>
                   <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                     <Form action={toggleNoShow} submit={r.noShow ? 'סימון כהגיע/ה' : 'לא הגיע/ה'} submitClass="jud-btn-ghost sm" inline>
@@ -298,7 +304,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
       {filter.sessions.map((s) => {
         const inSession = regs.filter((r) => regCovers(r.sessions, s.id)).sort(byName);
         const sessAssigns = assigns.filter((a) => a.sessionId === s.id);
-        const assigned: Record<string, { initials: string; name: string; judgeId: string | null; role: string; volunteerClub?: string }> = {};
+        const assigned: Assigned = {};
         sessAssigns.forEach((a) => {
           assigned[a.positionId] = !a.judge
             ? { initials: 'מת', name: volunteerName(a.volunteerClub), judgeId: null, role: a.role, volunteerClub: a.volunteerClub }
@@ -313,7 +319,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
               {s.label} {s.datetime && !s.id.startsWith('isr-') && <span className="small muted jud-mono" style={{ fontWeight: 400 }}>{fmtDateTime(s.datetime)}</span>}
             </h3>
             <h4 className="jud-heading h4" style={{ margin: '0 0 10px' }}>{sessions.length > 0 ? 'נוכחות בהצגה זו' : `שופטים רשומים לתחרות (${regs.length})`}</h4>
-            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns, s)}
+            {inSession.length === 0 ? <div className="muted">{sessions.length > 0 ? 'אין שופטים רשומים להצגה זו.' : 'אין עדיין שופטים רשומים.'}</div> : attendance(inSession, sessAssigns, s, assigned)}
             <h4 className="jud-heading h4" style={{ margin: '18px 0 10px' }}>שיבוץ במפה</h4>
             {layout ? (
               <SessionMap competitionId={comp.id} sessionId={s.id} title={s.label} positions={layout.positions} laneCount={layout.laneCount} assigned={assigned} present={manage ? present : []} stats={manage ? stats : {}} readOnly={!manage} />

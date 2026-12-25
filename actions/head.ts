@@ -265,3 +265,34 @@ export async function assignPosition(input: {
     return 'השיבוץ נשמר';
   });
 }
+
+// שיבוץ מרשימת הנוכחות: הוספה והסרה של עמדות לשופט/ת אחד/ת בהצגה, הכול או כלום. לא דורס עמדה של מישהו אחר
+export async function setJudgePositions(input: { competitionId: string; sessionId: string; judgeId: string; add: string[]; remove: string[] }): Promise<ActionResult> {
+  return run(async () => {
+    const [competitionId, sessionId, judgeId] = [input.competitionId, input.sessionId, input.judgeId].map(String);
+    const me = await assertManage(competitionId);
+    const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(String))];
+    const add = ids(input.add);
+    const remove = ids(input.remove);
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
+    if (!comp) throw new UserError('התחרות לא נמצאה');
+    if (!mapSessionsOf(comp.sessions).some((s) => s.id === sessionId)) throw new UserError('ההצגה לא נמצאה');
+    const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId, judgeId } } });
+    if (!reg || !regCovers(reg.sessions, sessionId) || reg.noShow) throw new UserError('השופט/ת אינו/ה רשום/ה ונוכח/ת בהצגה זו');
+    const layout = await layoutForCompetition(comp.poolLayoutId);
+    const positions = (layout?.positions ?? []).filter((p) => add.includes(p.id));
+    if (positions.length !== add.length) throw new UserError('העמדה לא נמצאה');
+    await prisma.$transaction(async (tx) => {
+      await tx.assignment.deleteMany({ where: { competitionId, sessionId, judgeId, positionId: { in: remove } } });
+      await tx.assignment.createMany({
+        data: positions.map((p) => ({ competitionId, sessionId, positionId: p.id, positionLabel: p.label, role: p.defaultRole, judgeId, assignedById: me.id })),
+        skipDuplicates: true,
+      });
+      // עמדה שמישהו אחר תפס בינתיים לא נוצרה
+      const got = await tx.assignment.count({ where: { competitionId, sessionId, judgeId, positionId: { in: add } } });
+      if (got !== positions.length) throw new UserError('חלק מהעמדות אוישו בינתיים. השיבוץ לא נשמר, יש לבחור שוב');
+    });
+    refresh(competitionId);
+    return 'השיבוץ נשמר';
+  });
+}
