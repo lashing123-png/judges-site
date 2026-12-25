@@ -10,7 +10,7 @@ import InternationalCompsField from './InternationalCompsField';
 import { parseInternationalComps } from '@/lib/internationalComps';
 import PhotoField from './PhotoField';
 import { photoSrc } from '@/lib/photo';
-import { EXPERIENCE_ROLES, parseExperienceRoles } from '@/lib/constants';
+import { EXPERIENCE_ROLES, TRAINING_ROLES, isCardRole, parseExperienceRoles } from '@/lib/constants';
 import type { User } from '@prisma/client';
 
 type SP = { season?: string; name?: string; loc?: string; role?: string };
@@ -19,7 +19,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
   const own = target.id === viewer.id;
   const admin = viewer.isAdmin;
   const targetRoles = parseExperienceRoles(target.roleExperience);
-  const legacyRoles = targetRoles.filter((r) => !EXPERIENCE_ROLES.includes(r));
+  const legacyRoles = targetRoles.filter((r) => !isCardRole(r));
 
   // שיבוצים באתר + היסטוריית שיפוט מיובאת (מלפני האתר)
   const [assigns, history, photo] = await Promise.all([
@@ -112,6 +112,17 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
               {legacyRoles.length > 0 && (
                 <p className="small muted" style={{ marginTop: 6 }}>ערך קודם שאינו ברשימה: {legacyRoles.join(', ')}</p>
               )}
+            </div>
+            <div style={{ marginBottom: 14 }} role="group" aria-label="שופט/ת בהכשרה לתפקיד">
+              <div className="lbl">שופט/ת בהכשרה לתפקיד</div>
+              <div className="row">
+                {TRAINING_ROLES.map((t) => (
+                  <label key={t.id} className="opt">
+                    <input type="checkbox" name="roleExperience" value={t.id} defaultChecked={targetRoles.includes(t.id)} disabled={!admin} /> {t.label}
+                  </label>
+                ))}
+              </div>
+              {admin && <p className="small muted" style={{ marginTop: 6 }}>מוצג לשופט/ת הראשי/ת ליד השם, וממליץ על עמדת החניכה המתאימה במפה. לא נותן הסמכה לתפקיד ולא הרשאות.</p>}
             </div>
             <div style={{ marginBottom: 14 }}><label className="lbl">השתתפות בקורסים וסמינרים</label><textarea className="jud-input" rows={2} name="courses" defaultValue={target.courses} disabled={!admin} /></div>
             <InternationalCompsField initial={parseInternationalComps(target.internationalComps)} disabled={!admin} />

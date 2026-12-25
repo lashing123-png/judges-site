@@ -44,6 +44,23 @@ export const EXPERIENCE_ROLES = [
   'שופט בחניכה', // לא הסמכה לתפקיד רגיל ולא הרשאה: רק המלצה לעמדות החניכה במפה
 ];
 
+// "בהכשרה ל...": סימון של אדמין בכרטיס, נשמר יחד עם ניסיון בתפקידים. מידע לשופט/ת הראשי/ת והמלצה לעמדת החניכה
+// המתאימה, בלי הסמכה לתפקיד ובלי הרשאה
+const TRAINEE = 'שופט בחניכה';
+export const TRAINING_ROLES = [
+  { id: 'בהכשרה: שופט ראשי', label: 'שופט/ת ראשי/ת', role: HEAD_TRAINEE },
+  { id: 'בהכשרה: מזניק', label: 'מזניק/ה', role: STARTER_TRAINEE },
+  { id: 'בהכשרה: שופט סגנון', label: 'שופט/ת סגנון', role: STROKE_TRAINEE },
+  { id: 'בהכשרה: מציב', label: 'מציב/ה', role: PLACING_TRAINEE },
+];
+// הטקסט שמוצג ליד השם, או ריק למי שלא בהכשרה
+export const trainingLabel = (certs: string[]) => {
+  const list = TRAINING_ROLES.filter((t) => certs.includes(t.id)).map((t) => t.label);
+  return list.length ? `בהכשרה: ${list.join(', ')}` : certs.includes(TRAINEE) ? 'בחניכה' : '';
+};
+const CARD_ROLES = [...EXPERIENCE_ROLES, ...TRAINING_ROLES.map((t) => t.id)];
+export const isCardRole = (r: string) => CARD_ROLES.includes(r);
+
 // תפקידים בגיליון ההיסטוריה -> תפקידי האתר
 const HISTORY_ROLE_MAP: Record<string, string> = {
   'מודד זמנים': 'מודד/ת זמנים',
@@ -79,7 +96,7 @@ const ROLE_CERTS: Record<string, string[][]> = {
   'פניות': [['שופט פניות']],
   'שופט/ת פניות ראשי': [['שופט פניות']],
   'שופט זמן ראשי ודירוג': [['מודד זמן']],
-  ...Object.fromEntries(TRAINEE_ROLES.map((r) => [r, [['שופט בחניכה']]])),
+  ...Object.fromEntries(TRAINING_ROLES.map((t) => [t.role, [[TRAINEE, t.id]]])),
 };
 export const isCertifiedFor = (role: string, certs: string[]) => {
   const groups = ROLE_CERTS[role];
@@ -91,7 +108,7 @@ export const parseExperienceRoles = (s: string) => s.split('\n').map((x) => x.tr
 // פרופיל הרשאה "שופט/ת ראשי/ת": מי שמסומן/ת בכרטיס כשופט ראשי בדרג כלשהו (ליגה, מחוזי, ארצי, בינ"ל)
 export const hasHeadProfile = (roleExperience: string) => parseExperienceRoles(roleExperience).some((r) => HEAD.includes(r));
 export const serializeExperienceRoles = (roles: string[]) =>
-  EXPERIENCE_ROLES.filter((r) => roles.includes(r)).join('\n');
+  CARD_ROLES.filter((r) => roles.includes(r)).join('\n');
 
 // כל שופט/ת חדש/ה (הרשמה, יצירה ע"י מנהל/ת או ייבוא מקובץ) מתחיל/ה עם שני התפקידים האלה
 export const DEFAULT_EXPERIENCE = serializeExperienceRoles(['מודד זמן', 'שופט פניות']);

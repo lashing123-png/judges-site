@@ -102,6 +102,7 @@ textarea.jud-input{resize:vertical}
 .assigned-name,.assigned-name *{color:var(--assigned);font-weight:700}
 .assigned-badge{display:inline-block;background:var(--assigned);border-radius:6px;padding:2px 9px}
 .assigned-badge,.assigned-badge *{color:var(--on-assigned);font-weight:700}
+.chip-trainee{border:1px solid var(--trainee);color:var(--trainee);white-space:normal}
 .trainee-name,.trainee-name *{color:var(--trainee)}
 .trainee-key{display:inline-block;width:11px;height:11px;border-radius:50%;background:#7A3FC0;vertical-align:-1px}
 .assigned-key{background:var(--assigned)}

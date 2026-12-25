@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import PoolMap, { type AssignedInfo } from './PoolMap';
 import type { Position } from '@/lib/poolLayout';
-import { ROLE_OPTIONS, TIMER_ROLE, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole } from '@/lib/constants';
+import { ROLE_OPTIONS, TIMER_ROLE, VOLUNTEER_ID as VOLUNTEER, VOLUNTEER_LABEL, isCertifiedFor, isTraineeRole, trainingLabel } from '@/lib/constants';
 import { assignPosition } from '@/actions/head';
 import ClubSelect from './ClubSelect';
 import JudgeSelect from './JudgeSelect';
@@ -177,7 +177,7 @@ export default function SessionMap(props: {
                             >
                               <span>{judge === r.id ? '✓ ' : ''}{r.name}</span>
                               <span className="small muted" style={{ fontWeight: 400 }}>
-                                {[r.certified && 'הסמכה', r.count > 0 && `${r.count} פעמים בתפקיד`, r.last && `אחרון ${monthYear(r.last)}`, otherSpots(r.id) > 0 && spotsLabel(otherSpots(r.id))].filter(Boolean).join(' · ')}
+                                {[r.certified && !isTraineeRole(role) && 'הסמכה', trainingLabel(stats[r.id]?.certs ?? []), r.count > 0 && `${r.count} פעמים בתפקיד`, r.last && `אחרון ${monthYear(r.last)}`, otherSpots(r.id) > 0 && spotsLabel(otherSpots(r.id))].filter(Boolean).join(' · ')}
                               </span>
                             </button>
                           ))}
@@ -196,6 +196,7 @@ export default function SessionMap(props: {
                     extra: j.club,
                     note:
                       (stats[j.id] && isCertifiedFor(role, stats[j.id].certs) ? ' ★' : '') +
+                      (trainingLabel(stats[j.id]?.certs ?? []) && ` · ${trainingLabel(stats[j.id]?.certs ?? [])}`) +
                       (otherSpots(j.id) > 0 ? ` (${spotsLabel(otherSpots(j.id))})` : ''),
                   }))}
                 />

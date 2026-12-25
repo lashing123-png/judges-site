@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, canManage } from '@/lib/authz';
 import { fullName, lodgingLabel, mapSessionsOf, regCovers, regStatusLabel, regSessionsLabel, sessionFilter, sessionsOf, sortByJudgeName } from '@/lib/utils';
-import { volunteerName } from '@/lib/constants';
+import { parseExperienceRoles, trainingLabel, volunteerName } from '@/lib/constants';
 import { fmtDate } from '@/components/DateText';
 
 // ?day=YYYY-MM-DD או ?session=<הצגה>: רק ההצגות, השופטים והשיבוצים שלהם, וההערות שנכתבו באותו יום.
@@ -50,6 +50,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     'הצגות': day ? sessions.filter((s) => regCovers(r.sessions, s.id)).map((s) => s.label).join(', ') : regSessionsLabel(r.sessions, sessions),
     'לינה': lodgingLabel(r),
     'סטטוס': regStatusLabel(r),
+    'הכשרה': trainingLabel(parseExperienceRoles(r.judge.roleExperience)),
   }));
   const order = new Map(sessions.map((s, i) => [s.id, i]));
   const assignments = [...assigns]
@@ -73,7 +74,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     XLSX.utils.book_append_sheet(wb, ws, name);
   };
   add(XLSX.utils.aoa_to_sheet(summary), 'סיכום', [18, 60]);
-  add(attendance.length ? XLSX.utils.json_to_sheet(attendance) : XLSX.utils.aoa_to_sheet([['אין שופטים רשומים']]), 'נוכחות', [22, 14, 22, 40, 8, 16]);
+  add(attendance.length ? XLSX.utils.json_to_sheet(attendance) : XLSX.utils.aoa_to_sheet([['אין שופטים רשומים']]), 'נוכחות', [22, 14, 22, 40, 8, 16, 28]);
   add(assignments.length ? XLSX.utils.json_to_sheet(assignments) : XLSX.utils.aoa_to_sheet([['אין שיבוצים במפה']]), 'שיבוצים', [26, 16, 24, 22]);
   add(noteRows.length ? XLSX.utils.json_to_sheet(noteRows) : XLSX.utils.aoa_to_sheet([['אין הערות']]), 'הערות', [20, 20, 80]);
 
