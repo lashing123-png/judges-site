@@ -13,6 +13,8 @@ import JudgeSelect from '@/components/JudgeSelect';
 import TableSearch from '@/components/TableSearch';
 import Phone from '@/components/Phone';
 import JudgeName from '@/components/JudgeName';
+import SignaturePad from '@/components/SignaturePad';
+import { removeSignature } from '@/actions/signature';
 import JudgeSpots from '@/components/JudgeSpots';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
@@ -55,6 +57,8 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
     prisma.poolLayout.findMany({ select: { id: true, name: true, laneCount: true }, orderBy: { laneCount: 'asc' } }),
     prisma.pendingSignup.findMany({ where: { competitionId: comp.id }, orderBy: { createdAt: 'asc' } }),
   ]);
+  // תמונת החתימה נטענת רק למי שמנהל/ת את התחרות. בצפייה בלבד: שם ומועד
+  const signatures = await prisma.reportSignature.findMany({ where: { competitionId: comp.id }, orderBy: { signedAt: 'asc' }, select: { id: true, signerId: true, signerName: true, signedAt: true, data: manage } });
   const regIds = new Set(regs.map((r) => r.judgeId));
 
   // נתונים להמלצות שיבוץ: הסמכות מכרטיס השופט/ת, ומספר הפעמים ותאריך אחרון בכל תפקיד (היסטוריה + שיבוצים באתר)
@@ -160,6 +164,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
         <div className="row between">
           <div>
             <h2 className="jud-heading h2">דוח שופט ראשי: {comp.name}</h2>
+            {signatures.length > 0 && <span className="jud-chip chip-signed">✓ הדוח נחתם</span>}
             <div className="muted small"><DateText date={comp.date} end={comp.endDate} /> · {comp.location}</div>
             {manage ? <Form action={toggleLeague} submit={`${comp.isLeague ? '☑' : '☐'} ליגה (לטובת החזרי נסיעות)`} submitClass={`jud-btn-ghost sm ${comp.isLeague ? 'on' : ''}`} className="league-toggle" inline>
               <input type="hidden" name="competitionId" value={comp.id} />
@@ -371,6 +376,31 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
           </div>
         );
       })}
+
+      {(manage || signatures.length > 0) && (
+        <div className="card" id="sign" style={{ scrollMarginTop: 16 }}>
+          <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>חתימה דיגיטלית על הדוח</h3>
+          <p className="small muted" style={{ marginBottom: 12 }}>החתימה היא על הדוח של כל התחרות. תחרות שנחתמה מסומנת בירוק בלוח התחרויות.</p>
+          <div className="stack" style={{ gap: 12 }}>
+            {signatures.map((x) => (
+              <div key={x.id} className="note-item">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {x.data && <img className="sign-img" src={`data:image/png;base64,${Buffer.from(x.data).toString('base64')}`} alt={`החתימה של ${x.signerName}`} />}
+                <div className="row" style={{ gap: 10, marginTop: 6 }}>
+                  <span><b>{x.signerName}</b> · <span className="jud-mono small muted">{x.signedAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}</span></span>
+                  {manage && (user.isAdmin || x.signerId === user.id) && (
+                    <Form action={removeSignature} submit="ביטול החתימה" submitClass="jud-btn-ghost sm danger" confirm={`לבטל את החתימה של ${x.signerName}?`} inline>
+                      <input type="hidden" name="competitionId" value={comp.id} />
+                      <input type="hidden" name="signatureId" value={x.id} />
+                    </Form>
+                  )}
+                </div>
+              </div>
+            ))}
+            {manage && !signatures.some((x) => x.signerId === user.id) && <SignaturePad competitionId={comp.id} name={fullName(user)} />}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

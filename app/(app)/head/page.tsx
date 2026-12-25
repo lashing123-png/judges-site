@@ -8,7 +8,7 @@ export default async function HeadIndex() {
   const user = await requireUser();
   const [ids, comps] = await Promise.all([
     managedCompetitionIds(user),
-    prisma.competition.findMany({ where: { AND: [{ archivedAt: null }, viewableWhere(user)] }, orderBy: { date: 'asc' } }),
+    prisma.competition.findMany({ where: { AND: [{ archivedAt: null }, viewableWhere(user)] }, orderBy: { date: 'asc' }, include: { _count: { select: { signatures: true } } } }),
   ]);
   const managed = new Set(ids);
   if (comps.length === 0 && managesAll(user)) return <div className="card muted">אין תחרויות להצגה.</div>;
@@ -27,8 +27,8 @@ export default async function HeadIndex() {
       <h2 className="jud-heading h2" style={{ marginBottom: 12 }}>בחירת תחרות</h2>
       <div className="stack" style={{ gap: 8 }}>
         {comps.map((c) => (
-          <Link key={c.id} href={`/head/${c.id}`} className="person">
-            <span style={{ fontWeight: 600 }}>{c.name}</span> {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {!managed.has(c.id) && <span className="jud-chip chip-lock">צפייה בלבד</span>}
+          <Link key={c.id} href={`/head/${c.id}`} className={`person ${c._count.signatures ? 'signed-row' : ''}`}>
+            <span style={{ fontWeight: 600 }}>{c.name}</span> {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {c._count.signatures > 0 && <span className="jud-chip chip-signed">✓ הדוח נחתם</span>} {!managed.has(c.id) && <span className="jud-chip chip-lock">צפייה בלבד</span>}
             <DateText className="jud-mono muted" date={c.date} end={c.endDate} />
           </Link>
         ))}

@@ -22,7 +22,7 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
       ? { date: { lt: today }, OR: [{ endDate: null }, { endDate: { lt: today } }] }
       : { OR: [{ date: { gte: today } }, { endDate: { gte: today } }] }),
   };
-  const comps = await prisma.competition.findMany({ where: period, orderBy: { [sort]: dir } });
+  const comps = await prisma.competition.findMany({ where: period, orderBy: { [sort]: dir }, include: { _count: { select: { signatures: true } } } });
   const mine = new Set((await prisma.registration.findMany({ where: { judgeId: user.id }, select: { competitionId: true } })).map((r) => r.competitionId));
 
   // דוח שופט ראשי נחשב "מולא" ברגע שאוישו תפקידים במפת הבריכה של התחרות
@@ -63,9 +63,9 @@ export default async function CompetitionsPage(props: { searchParams: Promise<SP
           </thead>
           <tbody>
             {comps.map((c) => (
-              <tr key={c.id} data-search={`${c.name} ${c.location}`}>
+              <tr key={c.id} className={c._count.signatures ? 'signed-row' : undefined} data-search={`${c.name} ${c.location}`}>
                 <td className="jud-mono muted">{c.number}</td>
-                <td style={{ fontWeight: 600 }}>{c.name} {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {mine.has(c.id) && <span className="jud-chip chip-ok">נרשמת</span>}</td>
+                <td style={{ fontWeight: 600 }}>{c.name} {c.isLeague && <span className="jud-chip chip-tint">תחרות ליגה</span>} {c._count.signatures > 0 && <span className="jud-chip chip-signed">✓ הדוח נחתם</span>} {mine.has(c.id) && <span className="jud-chip chip-ok">נרשמת</span>}</td>
                 <td><DateText date={c.date} end={c.endDate} /></td>
                 <td>{c.location}</td>
                 <td>{c.statuteUrl ? <a href={c.statuteUrl} target="_blank" rel="noreferrer">תקנון ↗</a> : '—'}</td>

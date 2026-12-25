@@ -111,6 +111,13 @@ tr.row-active td{background:var(--primary-tint)}
 .modal-ov{position:fixed;inset:0;background:rgba(10,25,28,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--surface);color:var(--ink);border-radius:14px;padding:20px;width:min(460px,94vw);max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .extra-spots{gap:6px;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:8px}
+/* חתימה דיגיטלית: רקע לבן תמיד, כדי שהחתימה תיראה גם במצב כהה */
+.sign-pad{display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:2px dashed var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.sign-img{display:block;width:240px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+/* תחרות שהדוח שלה נחתם */
+.jud-table tbody tr.signed-row,.jud-table tbody tr.signed-row td,.person.signed-row{background:color-mix(in srgb,var(--assigned) 18%,var(--surface))}
+.person.signed-row,.jud-table.cards tbody tr.signed-row{border-color:var(--assigned)}
+.chip-signed{background:var(--assigned);color:var(--on-assigned)}
 /* רשימה נפתחת עם בחירה מרובה */
 .pick-drop summary{cursor:pointer;list-style:none}
 .pick-drop summary::-webkit-details-marker{display:none}

@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!user) return new Response('Unauthorized', { status: 401 });
   if (!(await canManage(user, params.id))) return new Response('Forbidden', { status: 403 });
 
-  const comp = await prisma.competition.findUnique({ where: { id: params.id }, include: { headJudges: { include: { judge: true } } } });
+  const comp = await prisma.competition.findUnique({ where: { id: params.id }, include: { headJudges: { include: { judge: true } }, signatures: { select: { signerName: true, signedAt: true }, orderBy: { signedAt: 'asc' } } } });
   if (!comp) return new Response('Not found', { status: 404 });
   const q = new URL(req.url).searchParams;
   const { day, session, sessions: shown } = sessionFilter(comp, { day: q.get('day'), session: q.get('session') });
@@ -41,6 +41,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     ['לא הגיעו', regs.filter((r) => r.noShow).length],
     ['הצטרפו במקום', regs.filter((r) => r.walkIn).length],
     ['שיבוצים במפה', assigns.length],
+    ['חתימה דיגיטלית', comp.signatures.map((x) => `${x.signerName}, ${x.signedAt.toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}`).join(' | ') || 'לא נחתם'],
     ['הופק', new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })],
   ];
   const attendance = sortByJudgeName(regs).map((r) => ({

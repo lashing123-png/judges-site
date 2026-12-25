@@ -38,6 +38,7 @@ model User {
   notes         Note[]
   history       JudgingHistory[]
   photo         UserPhoto?
+  signatures    ReportSignature[]
 }
 
 // תמונת שופט/ת, בטבלה נפרדת כדי שלא תיטען בכל שליפה של משתמש/ת
@@ -84,6 +85,22 @@ model Competition {
   assignments   Assignment[]
   notes         Note[]
   pendingSignups PendingSignup[]
+  signatures    ReportSignature[]
+}
+
+// חתימה דיגיטלית על דוח השופט/ת הראשי/ת. השם נשמר גם אם החשבון נמחק
+model ReportSignature {
+  id            String   @id @default(cuid())
+  competitionId String
+  signerId      String?
+  signerName    String
+  data          Bytes // PNG
+  signedAt      DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  signer      User?       @relation(fields: [signerId], references: [id], onDelete: SetNull)
+
+  @@unique([competitionId, signerId])
 }
 
 // הרשמה דרך הקישור שלא זוהתה לפי מייל + טלפון: ממתינה לאישור מי שמנהל/ת את התחרות
