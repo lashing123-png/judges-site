@@ -8,6 +8,8 @@ const RULES: Doc[] = [
 ];
 const HELP_PAGES: Doc[] = [
   { title: 'כרטיס עזר: עבירות בשחייה ומספרי הסעיפים בחוקה', about: 'כרטיס רשמי של World Aquatics מיוני 2026. באנגלית, עמוד אחד.', file: 'swimming-rule-reference-card-2026-06.pdf', size: '129KB' },
+];
+const LAP_SHEETS: Doc[] = [
   { title: 'דף ספירה 400 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-400-50m.pdf', size: '41KB' },
   { title: 'דף ספירה 400 מ׳ חופשי, בריכה קצרה (25 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-400-25m.pdf', size: '42KB' },
   { title: 'דף ספירה 800 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-800-50m.pdf', size: '47KB' },
@@ -39,6 +41,7 @@ export default async function RulesPage() {
     <div className="stack">
       {section('חוקת השחייה', RULES, 'עוד לא נוספו קבצים.')}
       {section('דפי עזר', HELP_PAGES, 'עוד לא נוספו דפי עזר.')}
+      {section('דפי ספירה', LAP_SHEETS, 'עוד לא נוספו דפי ספירה.')}
     </div>
   );
 }
