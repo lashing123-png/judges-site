@@ -4,7 +4,7 @@ type Doc = { title: string; about: string; file: string; size: string };
 
 // הקבצים ב-public/files, ומוגנים בהתחברות דרך proxy.ts. קובץ חדש: מוסיפים לתיקייה ושורה ברשימה המתאימה
 const RULES: Doc[] = [
-  { title: 'תקנון התחרויות של World Aquatics', about: 'בתוקף מפברואר 2026. באנגלית, 558 עמודים.', file: 'world-aquatics-regulations-2026-02.pdf', size: '41MB' },
+  { title: 'תקנון התחרויות של World Aquatics', about: 'בתוקף מנובמבר 2026. באנגלית, 602 עמודים. פרק השחייה מתחיל בעמוד 52.', file: 'world-aquatics-regulations-2026-11.pdf', size: '38MB' },
 ];
 const HELP_PAGES: Doc[] = [
   { title: 'כרטיס עזר: עבירות בשחייה ומספרי הסעיפים בחוקה', about: 'כרטיס רשמי של World Aquatics מיוני 2026. באנגלית, עמוד אחד.', file: 'swimming-rule-reference-card-2026-06.pdf', size: '129KB' },
