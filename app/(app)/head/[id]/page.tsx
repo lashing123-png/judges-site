@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireUser, canManage, canView } from '@/lib/authz';
 import { layoutForCompetition } from '@/lib/layouts';
-import { compareNames, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionFilter, sessionsOf, signState, sortByName, WHOLE_COMPETITION } from '@/lib/utils';
+import { compareNames, competitionDays, fullName, fmtDateTime, iso, lodgingLabel, regCovers, regSessionsLabel, sessionFilter, sessionsOf, signState, sortByName, WHOLE_COMPETITION } from '@/lib/utils';
 import { isOffMap, isTraineeRole, parseExperienceRoles, trainingLabel, volunteerName } from '@/lib/constants';
 import Form from '@/components/Form';
 import DateText from '@/components/DateText';
@@ -17,12 +17,13 @@ import SignChip from '@/components/SignChip';
 import SignaturePad from '@/components/SignaturePad';
 import { removeSignature } from '@/actions/signature';
 import JudgeSpots from '@/components/JudgeSpots';
+import LodgingMarks from '@/components/LodgingMarks';
 import { photoSrc } from '@/lib/photo';
 import { approveSignup, rejectSignup } from '@/actions/signup';
 import { samePhone } from '@/lib/signup';
 import { addNote, addOffMapRole, addWalkIn, clearSessionAssignments, removeFromSession, removeOffMapRole, setCompetitionLayout, toggleLeague, toggleNoShow } from '@/actions/head';
 
-export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; session?: string }> }) {
+export default async function HeadCompetitionPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ day?: string; session?: string; lodging?: string }> }) {
   const params = await props.params;
   const user = await requireUser();
   // בדיקת הרשאה בשרת: ניהול לאדמין ולשופט/ת ראשי/ת של התחרות. שאר השופטים הראשיים: צפייה בלבד,
@@ -35,7 +36,8 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
 
   const layout = await layoutForCompetition(comp.poolLayoutId);
   const sessions = sessionsOf(comp.sessions);
-  const filter = sessionFilter(comp, await props.searchParams);
+  const search = await props.searchParams;
+  const filter = sessionFilter(comp, search);
   const filterQs = (day?: string, session?: string) => {
     const q = new URLSearchParams({ ...(day && { day }), ...(session && { session }) }).toString();
     return q && `?${q}`;
@@ -245,6 +247,19 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
             ))}
           </div>
         </div>
+      )}
+
+      {user.isAdmin && competitionDays(comp) >= 2 && regs.length > 0 && (
+        <details className="card" id="lodging" style={{ scrollMarginTop: 16 }} open={!!search.lodging}>
+          <summary style={{ cursor: 'pointer' }}><h3 className="jud-heading h3" style={{ display: 'inline' }}>מי קיבל/ה לינה ({regs.filter((r) => r.lodging && !r.noShow).length})</h3></summary>
+          <p className="small muted" style={{ margin: '8px 0 12px' }}>
+            לטובת החזרי נסיעות, ומוצג לאדמינים בלבד. מי שמסומן/ת מקבל/ת החזר רק על הדרך הלוך ביום הראשון ועל הדרך חזור ביום האחרון. מי שביקש/ה לינה בהרשמה כבר מסומן/ת.
+          </p>
+          <LodgingMarks
+            competitionId={comp.id}
+            judges={regs.filter((r) => !r.noShow).sort((a, b) => compareNames(a.judge, b.judge)).map((r) => ({ id: r.judgeId, name: fullName(r.judge), club: r.judge.club, lodged: r.lodging, nights: r.lodgingNights.length ? lodgingLabel(r) : '' }))}
+          />
+        </details>
       )}
 
       <div className="card">

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import JudgeSelect from './JudgeSelect';
 
-type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[] };
+type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[]; lodged: number };
 type Judge = { id: string; name: string; email: string; extra?: string };
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -153,6 +153,11 @@ export default function TravelReport({ comps, judges, today, focus }: { comps: C
                       />
                       <span>{c.name} <span className="small muted jud-mono" style={{ fontWeight: 400 }}>{show(c.days[0])}{c.days.length > 1 ? ` עד ${show(c.days[c.days.length - 1])}` : ''}</span></span>
                     </label>
+                    {c.days.length > 1 && c.judgeIds.length > 0 && (
+                      <div className="small">
+                        {c.lodged ? `סומנה לינה: ${c.lodged} מתוך ${c.judgeIds.length}` : <strong>לא סומנה לינה לאף שופט/ת</strong>} · <a href={`/head/${c.id}?lodging=1#lodging`} target="_blank" rel="noopener">סימון לינות</a>
+                      </div>
+                    )}
                     {!off.has(c.id) && (
                       <input
                         className="jud-input"

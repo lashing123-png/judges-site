@@ -2,18 +2,19 @@
 
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { assertManage, assertUser } from '@/lib/authz';
+import { assertAdmin, assertManage, assertUser } from '@/lib/authz';
+import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { CLUBS } from '@/lib/clubs';
 import { isOffMap, newOffMapId, normalizeRole, ROLE_OPTIONS, VOLUNTEER_ID } from '@/lib/constants';
-import { mapSessionsOf, regCovers, sessionsOf } from '@/lib/utils';
+import { competitionDays, mapSessionsOf, regCovers, sessionsOf } from '@/lib/utils';
 import { layoutForCompetition } from '@/lib/layouts';
 import type { Position } from '@/lib/poolLayout';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const refresh = (competitionId: string) => revalidatePath(`/head/${competitionId}`);
 
-// כל הפעולות כאן דורשות: אדמין, או שופט/ת ראשי/ת של אותה תחרות (assertManage)
+// כל הפעולות כאן דורשות: אדמין, או שופט/ת ראשי/ת של אותה תחרות (assertManage). סימון לינה: אדמין בלבד
 
 export async function addWalkIn(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
@@ -57,6 +58,32 @@ export async function toggleLeague(_p: ActionResult, fd: FormData): Promise<Acti
     revalidatePath('/head');
     revalidatePath('/admin/competitions');
     return comp.isLeague ? 'הסימון "תחרות ליגה" הוסר' : 'התחרות סומנה כתחרות ליגה';
+  });
+}
+
+// מי קיבל/ה לינה בפועל. קובע את החזר הנסיעות, ולכן אדמינים בלבד, וגם אחרי שהתחרות הסתיימה.
+// מי שכבר ביקש/ה לינה בהרשמה נשאר/ת עם הלילות שבחר/ה; הסרת הסימון מוחקת גם אותם
+export async function setLodging(input: { competitionId: string; add: string[]; remove: string[] }): Promise<ActionResult> {
+  return run(async () => {
+    const admin = await assertAdmin();
+    const competitionId = String(input?.competitionId ?? '');
+    const ids = (v: unknown) => (Array.isArray(v) ? v.map(String).slice(0, 2000) : []);
+    const add = ids(input?.add);
+    const remove = ids(input?.remove).filter((id) => !add.includes(id));
+    if (!add.length && !remove.length) throw new UserError('לא נבחרו שינויים');
+    const comp = await prisma.competition.findUnique({ where: { id: competitionId } });
+    if (!comp) throw new UserError('התחרות לא נמצאה');
+    if (add.length && competitionDays(comp) < 2) throw new UserError('לינה רלוונטית רק לתחרות של יומיים ומעלה');
+    const [a, b] = await prisma.$transaction([
+      prisma.registration.updateMany({ where: { competitionId, judgeId: { in: add }, lodging: false }, data: { lodging: true, lodgingNights: [] } }),
+      prisma.registration.updateMany({ where: { competitionId, judgeId: { in: remove }, lodging: true }, data: { lodging: false, lodgingNights: [] } }),
+    ]);
+    await audit(admin.id, 'עדכון לינות בתחרות', `${comp.name}: סומנו ${a.count}, הוסרו ${b.count}`);
+    refresh(competitionId);
+    revalidatePath(`/competitions/${competitionId}`);
+    revalidatePath('/reports');
+    revalidatePath('/reports/travel');
+    return 'הלינות נשמרו. בדוח החזר נסיעות חדש הסכומים יחושבו לפיהן';
   });
 }
 
