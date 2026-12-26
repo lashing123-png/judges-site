@@ -1,8 +1,8 @@
 import { iso, regCovers, sessionDay, sessionsOf } from './utils';
 
 // ימי השתתפות וזכאות להחזר נסיעה.
-// הכלל: הלוך וחזור לכל יום תחרות, בלי קשר למספר ההצגות. כשהשופט/ת לן/ה בין שני ימי השתתפות,
-// אין נסיעה הביתה ביניהם: נשארות הדרך הלוך ביום הראשון והדרך חזור ביום האחרון.
+// הכלל: הלוך וחזור לכל יום תחרות, בלי קשר למספר ההצגות. שופט/ת שקיבל/ה לינה בתחרות (גם אם רק
+// בחלק מהלילות) מקבל/ת בה רק הלוך ביום ההשתתפות הראשון וחזור ביום ההשתתפות האחרון.
 
 export type TravelDay = { day: string; comps: string[]; sessions: string[]; lodged: boolean; out: boolean; back: boolean };
 type Comp = { name: string; date: Date; endDate?: Date | null; sessions: unknown };
@@ -42,24 +42,28 @@ export const competitionDayList = (comp: Comp) => [...participation(comp, WHOLE)
 export function travelDays(entries: { comp: Comp; reg: Reg }[]): { days: TravelDay[]; notes: string[] } {
   const notes: string[] = [];
   const merged = new Map<string, { comp: string; sessions: string[] }[]>();
-  const nights = new Set<string>();
+  const nights = new Set<string>(); // לילות הלינה עצמם, לעמודת הלינה בדוח
+  const away = new Set<string>(); // לילות שאין אחריהם או לפניהם נסיעה הביתה
   for (const { comp, reg } of entries) {
     const p = participation(comp, reg);
     notes.push(...p.notes);
     for (const [d, sessions] of p.byDay) merged.set(d, [...(merged.get(d) ?? []), { comp: comp.name, sessions }]);
     if (!reg.lodging) continue;
-    if (reg.lodgingNights.length) reg.lodgingNights.forEach((n) => nights.add(n));
+    const ds = [...p.byDay.keys()].sort();
+    const between: string[] = [];
+    for (let d = ds[0]; d && d < ds[ds.length - 1]; d = nextDay(d)) between.push(d);
+    between.forEach((n) => away.add(n));
+    if (reg.lodgingNights.length) for (const n of reg.lodgingNights) { nights.add(n); away.add(n); }
     else {
       // לינה שסומנה בלי פירוט לילות = כל הלילות שבין ימי ההשתתפות בתחרות
-      const ds = [...p.byDay.keys()].sort();
-      for (let d = ds[0]; d && d < ds[ds.length - 1]; d = nextDay(d)) nights.add(d);
+      between.forEach((n) => nights.add(n));
       notes.push(`${comp.name}: לא פורטו לילות לינה, חושב כלינה בכל הלילות בין ימי ההשתתפות`);
     }
   }
 
   const days = [...merged.keys()].sort();
   const stayed = (a: string, b: string) => {
-    for (let d = a; d < b; d = nextDay(d)) if (!nights.has(d)) return false;
+    for (let d = a; d < b; d = nextDay(d)) if (!away.has(d)) return false;
     return true;
   };
   return {
