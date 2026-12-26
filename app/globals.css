@@ -179,6 +179,8 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
 
 .judge-name{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:start;cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 .judge-pop{position:fixed;z-index:70;object-fit:cover;border-radius:12px;border:2px solid var(--surface);background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.35);pointer-events:none}
+.hdr-brand{display:flex;align-items:center;gap:14px}
+.hdr-logo{height:52px;width:auto;border-radius:8px;flex:none}
 .logo-photo{object-fit:contain;background:#001f48;padding:6px}
 
 /* ---- טלפון ---- */
@@ -199,6 +201,8 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
   .sort-th{padding:6px 2px}
   /* כותרת: שורה צפופה, והלשוניות נשברות לשורות במקום להיעלם מחוץ למסך */
   .hdr-top{gap:6px}
+  .hdr-brand{gap:10px}
+  .hdr-logo{height:38px;border-radius:6px}
   .hdr-sub,.hdr-user-lbl{display:none}
   .hdr-user{padding:4px 10px!important;font-size:12px!important}
   .nav-tabs{flex-wrap:wrap;gap:0 16px;overflow:visible}
