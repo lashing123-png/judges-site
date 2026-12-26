@@ -107,6 +107,48 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
     <form method="get" action="/api/export/travel" onSubmit={prepare}>
       <input type="hidden" name="from" value={from} />
       <input type="hidden" name="to" value={end} />
+      <div style={{ marginBottom: 18 }}>
+        <div className="row">
+          <button className="jud-btn-primary" type="submit" disabled={!chosen.length || busy}>
+            {busy ? 'מכין את הקובץ...' : judge ? `הכנת הדוח של ${judge.name}` : 'יצירת דוח החזרי נסיעה (Excel)'}
+          </button>
+          <span className="small muted" role="status">
+            {!from ? 'קודם בוחרים תאריכים בלוח השנה' : !chosen.length ? 'אין תחרות שנבחרה בתאריכים האלה' : `${from === end ? show(from) : `${show(from)} עד ${show(end)}`} · ${chosen.length === 1 ? 'תחרות אחת' : `${chosen.length} תחרויות`} · ${judge ? judge.name : 'כל השופטים'}`}
+          </span>
+        </div>
+        <div role="status">
+          {ready?.error && <div className="notice info" style={{ marginTop: 12 }}>{ready.error}</div>}
+          {ready?.file && judge && (
+            <div className="notice info" id="send" style={{ marginTop: 12, display: 'block' }}>
+              <strong>הדוח של {judge.name} מוכן</strong>
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                {canShare(ready.file) && (
+                  <button type="button" className="jud-btn-primary" onClick={() => navigator.share({ files: [ready.file!], title: subject, text }).catch(() => {})}>שליחת הקובץ (וואטסאפ, מייל ועוד)</button>
+                )}
+                {canMail && (
+                  <button type="button" className="jud-btn-primary" disabled={sending || !!sent?.ok} onClick={() => send(ready.file!)}>{sending ? 'שולח...' : sent?.ok ? 'נשלח ✓' : 'שליחה במייל לשופט/ת'}</button>
+                )}
+                {judge.wa && (
+                  <button
+                    type="button"
+                    className="jud-btn-ghost"
+                    onClick={() => {
+                      download(ready.file!);
+                      window.open(`https://wa.me/${judge.wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+                    }}
+                  >
+                    הורדה ופתיחת וואטסאפ
+                  </button>
+                )}
+                <button type="button" className="jud-btn-ghost" onClick={() => download(ready.file!)}>הורדה בלבד</button>
+              </div>
+              {sent && <div className={`msg ${sent.ok ? 'ok' : 'err'}`} role="status">{sent.message}</div>}
+              {judge.wa && <p className="small muted" style={{ marginTop: 8 }}>וואטסאפ: השיחה עם {judge.name} נפתחת עם הודעה מוכנה. את הקובץ שירד צריך לצרף לשיחה, כי וואטסאפ לא מאפשר לאתר לצרף אותו.</p>}
+              {canMail && <p className="small muted" style={{ marginTop: 8 }}>המייל נשלח מחשבון המייל של האתר אל {judge.email}, עם הדוח מצורף.</p>}
+            </div>
+          )}
+        </div>
+      </div>
       <div className="travel-grid">
         <div>
           <div className="row between" style={{ marginBottom: 8, flexWrap: 'nowrap' }}>
@@ -198,41 +240,6 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
               <JudgeSelect name="judge" judges={options} value={judge?.id ?? ''} onChange={setJudgeId} emptyLabel="כל השופטים" />
             </div>
           )}
-          <button className="jud-btn-primary" type="submit" style={{ marginTop: 14 }} disabled={!chosen.length || busy}>
-            {busy ? 'מכין את הקובץ...' : judge ? `הכנת הדוח של ${judge.name}` : 'יצירת דוח החזרי נסיעה (Excel)'}
-          </button>
-          <div role="status">
-            {ready?.error && <div className="notice info" style={{ marginTop: 12 }}>{ready.error}</div>}
-            {ready?.file && judge && (
-              <div className="notice info" id="send" style={{ marginTop: 12, display: 'block' }}>
-                <strong>הדוח של {judge.name} מוכן</strong>
-                <div className="row" style={{ gap: 8, marginTop: 8 }}>
-                  {canShare(ready.file) && (
-                    <button type="button" className="jud-btn-primary" onClick={() => navigator.share({ files: [ready.file!], title: subject, text }).catch(() => {})}>שליחת הקובץ (וואטסאפ, מייל ועוד)</button>
-                  )}
-                  {canMail && (
-                    <button type="button" className="jud-btn-primary" disabled={sending || !!sent?.ok} onClick={() => send(ready.file!)}>{sending ? 'שולח...' : sent?.ok ? 'נשלח ✓' : 'שליחה במייל לשופט/ת'}</button>
-                  )}
-                  {judge.wa && (
-                    <button
-                      type="button"
-                      className="jud-btn-ghost"
-                      onClick={() => {
-                        download(ready.file!);
-                        window.open(`https://wa.me/${judge.wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-                      }}
-                    >
-                      הורדה ופתיחת וואטסאפ
-                    </button>
-                  )}
-                  <button type="button" className="jud-btn-ghost" onClick={() => download(ready.file!)}>הורדה בלבד</button>
-                </div>
-                {sent && <div className={`msg ${sent.ok ? 'ok' : 'err'}`} role="status">{sent.message}</div>}
-                {judge.wa && <p className="small muted" style={{ marginTop: 8 }}>וואטסאפ: השיחה עם {judge.name} נפתחת עם הודעה מוכנה. את הקובץ שירד צריך לצרף לשיחה, כי וואטסאפ לא מאפשר לאתר לצרף אותו.</p>}
-                {canMail && <p className="small muted" style={{ marginTop: 8 }}>המייל נשלח מחשבון המייל של האתר אל {judge.email}, עם הדוח מצורף.</p>}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </form>
