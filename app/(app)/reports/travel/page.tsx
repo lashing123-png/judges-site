@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { requireAdminPage } from '@/lib/authz';
 import { distanceReady } from '@/lib/googleDistance';
+import { mailReady } from '@/lib/mail';
+import { waNumber } from '@/lib/signup';
 import { competitionDayList } from '@/lib/travel';
 import { fullName, sortByName } from '@/lib/utils';
 import TravelReport from '@/components/TravelReport';
@@ -11,7 +13,7 @@ export default async function TravelReportPage(props: { searchParams: Promise<{ 
   // גם תחרויות שנוקו מהרשימות: החזרי נסיעה מוגשים אחרי שהתחרות הסתיימה
   const [list, judges] = await Promise.all([
     prisma.competition.findMany({ orderBy: { date: 'asc' }, include: { registrations: { where: { noShow: false }, select: { judgeId: true, lodging: true } } } }),
-    prisma.user.findMany({ where: { registrations: { some: { noShow: false } } }, select: { id: true, firstName: true, lastName: true, email: true, club: true } }),
+    prisma.user.findMany({ where: { registrations: { some: { noShow: false } } }, select: { id: true, firstName: true, lastName: true, email: true, phone: true, club: true } }),
   ]);
   const comps = list.map((x) => ({ id: x.id, name: x.isLeague ? `${x.name} (ליגה)` : x.name, location: x.location, days: competitionDayList(x), judgeIds: x.registrations.map((r) => r.judgeId), lodged: x.registrations.filter((r) => r.lodging).length }));
 
@@ -26,7 +28,7 @@ export default async function TravelReportPage(props: { searchParams: Promise<{ 
           האתר עוד לא מחובר ל-Google Maps, ולכן המרחקים משוערים: ממרכז היישוב של השופט/ת אל הבריכה, בקו אווירי עם תוספת לכבישים (בדרך כלל עד כ-13% מהמרחק האמיתי). אפשר לתקן ק&quot;מ בגיליון &quot;מרחקים&quot; שבקובץ, והסכומים יתעדכנו.
         </div>
       )}
-      <TravelReport key={c ?? ''} comps={comps} judges={sortByName(judges).map((j) => ({ id: j.id, name: fullName(j), email: j.email, extra: j.club }))} today={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })} focus={c} />
+      <TravelReport key={c ?? ''} canMail={mailReady()} comps={comps} judges={sortByName(judges).map((j) => ({ id: j.id, name: fullName(j), email: j.email, wa: waNumber(j.phone), extra: j.club }))} today={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })} focus={c} />
     </div>
   );
 }

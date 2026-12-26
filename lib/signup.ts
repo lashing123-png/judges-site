@@ -18,6 +18,8 @@ export function readSignupChoices(comp: Comp, fd: FormData) {
 
 // טלפון להשוואה: ספרות בלבד, בלי קידומת 972 ובלי 0 מוביל ("+972-50-1234567" = "050-1234567")
 export const phoneKey = (s: string) => s.replace(/\D/g, '').replace(/^(00)?972/, '').replace(/^0+/, '');
+// מספר לקישור וואטסאפ (wa.me). ריק אם זה לא נייד ישראלי
+export const waNumber = (s: string) => (/^5\d{8}$/.test(phoneKey(s)) ? `972${phoneKey(s)}` : '');
 export const samePhone = (a: string, b: string) => phoneKey(a).length >= 8 && phoneKey(a) === phoneKey(b);
 
 export const signupLinkActive = (c: { signupOpen: boolean; signupToken: string | null; archivedAt: Date | null; date: Date }) =>

@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { sendTravelReport } from '@/actions/travel';
 import JudgeSelect from './JudgeSelect';
 
 type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[]; lodged: number };
-type Judge = { id: string; name: string; email: string; extra?: string };
+type Judge = { id: string; name: string; email: string; wa: string; extra?: string };
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const WEEK = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
@@ -25,7 +26,7 @@ function download(file: File) {
 }
 
 // דוח החזרי נסיעה: בחירת טווח בלוח שנה, התחרויות שבטווח, וכתובת לכל בריכה
-export default function TravelReport({ comps, judges, today, focus }: { comps: Comp[]; judges: Judge[]; today: string; focus?: string }) {
+export default function TravelReport({ comps, judges, today, focus, canMail }: { comps: Comp[]; judges: Judge[]; today: string; focus?: string; canMail: boolean }) {
   const f = comps.find((c) => c.id === focus);
   const [month, setMonth] = useState((f?.days[0] ?? today).slice(0, 7));
   const [from, setFrom] = useState(f?.days[0] ?? '');
@@ -36,6 +37,8 @@ export default function TravelReport({ comps, judges, today, focus }: { comps: C
   const [busy, setBusy] = useState(false);
   // key: הבחירה שעבורה הוכן הקובץ. כל שינוי בבחירה מסתיר אותו, כדי שלא יישלח קובץ ישן
   const [result, setResult] = useState<{ key: string; file?: File; error?: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [mail, setMail] = useState<{ file: File; ok: boolean; message: string } | null>(null); // תוצאת השליחה של הקובץ הזה
 
   const range = (a: string, b: string) => {
     setFrom(a);
@@ -76,8 +79,23 @@ export default function TravelReport({ comps, judges, today, focus }: { comps: C
       setBusy(false);
     }
   }
+  async function send(file: File) {
+    if (!judge || !window.confirm(`לשלוח את הדוח במייל אל ${judge.name} (${judge.email})?`)) return;
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ judgeId: judge.id, from, to: end })) fd.set(k, v);
+    fd.set('file', file);
+    setSending(true);
+    try {
+      setMail({ file, ...(await sendTravelReport(fd)) });
+    } catch {
+      setMail({ file, ok: false, message: 'השליחה נכשלה. כדאי לבדוק את החיבור ולנסות שוב.' });
+    } finally {
+      setSending(false);
+    }
+  }
   const period = from === end ? show(from) : `${show(from)} עד ${show(end)}`;
   const subject = `דוח החזר נסיעות ${from ? period : ''}`;
+  const sent = mail && mail.file === ready?.file ? mail : null;
   const text = `שלום ${judge?.name ?? ''},\nמצורף דוח החזר הנסיעות שלך: ${from ? period : ''}.`;
   const canShare = (file: File) => typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
 
@@ -192,19 +210,26 @@ export default function TravelReport({ comps, judges, today, focus }: { comps: C
                   {canShare(ready.file) && (
                     <button type="button" className="jud-btn-primary" onClick={() => navigator.share({ files: [ready.file!], title: subject, text }).catch(() => {})}>שליחת הקובץ (וואטסאפ, מייל ועוד)</button>
                   )}
-                  <button
-                    type="button"
-                    className="jud-btn-ghost"
-                    onClick={() => {
-                      download(ready.file!);
-                      window.location.href = `mailto:${encodeURIComponent(judge.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-                    }}
-                  >
-                    הורדה ופתיחת מייל לשופט/ת
-                  </button>
+                  {canMail && (
+                    <button type="button" className="jud-btn-primary" disabled={sending || !!sent?.ok} onClick={() => send(ready.file!)}>{sending ? 'שולח...' : sent?.ok ? 'נשלח ✓' : 'שליחה במייל לשופט/ת'}</button>
+                  )}
+                  {judge.wa && (
+                    <button
+                      type="button"
+                      className="jud-btn-ghost"
+                      onClick={() => {
+                        download(ready.file!);
+                        window.open(`https://wa.me/${judge.wa}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+                      }}
+                    >
+                      הורדה ופתיחת וואטסאפ
+                    </button>
+                  )}
                   <button type="button" className="jud-btn-ghost" onClick={() => download(ready.file!)}>הורדה בלבד</button>
                 </div>
-                <p className="small muted" style={{ marginTop: 8 }}>בפתיחת מייל הנמען והנוסח כבר מלאים, ואת הקובץ שירד צריך לצרף ידנית.</p>
+                {sent && <div className={`msg ${sent.ok ? 'ok' : 'err'}`} role="status">{sent.message}</div>}
+                {judge.wa && <p className="small muted" style={{ marginTop: 8 }}>וואטסאפ: השיחה עם {judge.name} נפתחת עם הודעה מוכנה. את הקובץ שירד צריך לצרף לשיחה, כי וואטסאפ לא מאפשר לאתר לצרף אותו.</p>}
+                {canMail && <p className="small muted" style={{ marginTop: 8 }}>המייל נשלח מחשבון המייל של האתר אל {judge.email}, עם הדוח מצורף.</p>}
               </div>
             )}
           </div>

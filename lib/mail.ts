@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 // SMTP_HOST / SMTP_PORT: רק למעבר לשרת דואר אחר
 export const mailReady = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 
-export async function sendMail(m: { to: { name: string; address: string }; subject: string; text: string; html: string }) {
+export async function sendMail(m: { to: { name: string; address: string }; subject: string; text: string; html: string; attachments?: { filename: string; content: Buffer }[] }) {
   const user = process.env.GMAIL_USER!.trim();
   const port = Number(process.env.SMTP_PORT) || 465;
   const transport = nodemailer.createTransport({
