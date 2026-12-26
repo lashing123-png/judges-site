@@ -6,7 +6,14 @@ type Doc = { title: string; about: string; file: string; size: string };
 const RULES: Doc[] = [
   { title: 'תקנון התחרויות של World Aquatics', about: 'בתוקף מפברואר 2026. באנגלית, 558 עמודים.', file: 'world-aquatics-regulations-2026-02.pdf', size: '41MB' },
 ];
-const HELP_PAGES: Doc[] = [];
+const HELP_PAGES: Doc[] = [
+  { title: 'דף ספירה 400 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-400-50m.pdf', size: '41KB' },
+  { title: 'דף ספירה 400 מ׳ חופשי, בריכה קצרה (25 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-400-25m.pdf', size: '42KB' },
+  { title: 'דף ספירה 800 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-800-50m.pdf', size: '47KB' },
+  { title: 'דף ספירה 800 מ׳ חופשי, בריכה קצרה (25 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 4 טבלאות ספירה.', file: 'lap-count-800-25m.pdf', size: '48KB' },
+  { title: 'דף ספירה 1500 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 3 טבלאות ספירה.', file: 'lap-count-1500-50m.pdf', size: '49KB' },
+  { title: 'דף ספירה 1500 מ׳ חופשי, בריכה קצרה (25 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 3 טבלאות ספירה.', file: 'lap-count-1500-25m.pdf', size: '49KB' },
+];
 
 export default async function RulesPage() {
   await requireUser();
