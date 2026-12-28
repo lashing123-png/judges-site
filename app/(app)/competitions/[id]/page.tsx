@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { canManage, requireUser } from '@/lib/authz';
 import Form from '@/components/Form';
 import { cancelRegistration, saveRegistration } from '@/actions/competition';
-import { competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
+import { competitionEnded, competitionPassed, fullName, lodgingLabel, lodgingNights, lodgingOffered, regCovers, regSessionsLabel, sessionsOf, sortByJudgeName } from '@/lib/utils';
 import DateText from '@/components/DateText';
 import Phone from '@/components/Phone';
 import LodgingField from '@/components/LodgingField';
@@ -21,7 +21,8 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
   const sessions = sessionsOf(comp.sessions);
   const manage = await canManage(user, comp.id);
   const reg = await prisma.registration.findUnique({ where: { competitionId_judgeId: { competitionId: comp.id, judgeId: user.id } } });
-  const passed = competitionPassed(comp.date);
+  const passed = competitionPassed(comp.date); // הרישום נסגר אחרי היום הראשון
+  const ended = competitionEnded(comp); // אחרי היום האחרון רובריקת הרישום לא מוצגת
   const waiting = manage ? await prisma.pendingSignup.count({ where: { competitionId: comp.id } }) : 0;
 
   return (
@@ -73,38 +74,40 @@ export default async function CompetitionPage(props: { params: Promise<{ id: str
         </div>
       )}
 
-      <div className="card">
-        <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>רישום לתחרות</h3>
-        {reg && (
-          <div className="msg ok" style={{ marginTop: 10 }}>
-            את/ה רשום/ה לתחרות זו ({regSessionsLabel(reg.sessions, sessions)}{reg.lodging ? `, עם לינה${reg.lodgingNights.length ? ` (${lodgingLabel(reg)})` : ''}` : ''}).
-          </div>
-        )}
-        {passed ? (
-          <p className="muted" style={{ marginTop: 10 }}>התחרות כבר התקיימה, הרישום סגור.</p>
-        ) : (
-          <>
-            <Form action={saveRegistration} submit={reg ? 'עדכון רישום' : 'הרשמה לתחרות'} className="stack">
-              <input type="hidden" name="competitionId" value={comp.id} />
-              <div className="grid2" style={{ marginTop: 14 }}>
-                <div><label className="lbl">שם מלא</label><input className="jud-input" disabled value={fullName(user)} readOnly /></div>
-                <div><label className="lbl">טלפון</label><input className="jud-input jud-mono" disabled value={user.phone} readOnly /></div>
-              </div>
-              <SessionsField sessions={sessions} isChosen={(id) => (reg ? regCovers(reg.sessions, id) : false)} />
-              {lodgingOffered(comp) && (
-                <LodgingField nights={lodgingNights(comp)} needed={reg?.lodging ?? false} chosen={reg?.lodgingNights ?? []} />
+      {!ended && (
+        <div className="card">
+          <h3 className="jud-heading h3" style={{ marginBottom: 4 }}>רישום לתחרות</h3>
+          {reg && (
+            <div className="msg ok" style={{ marginTop: 10 }}>
+              את/ה רשום/ה לתחרות זו ({regSessionsLabel(reg.sessions, sessions)}{reg.lodging ? `, עם לינה${reg.lodgingNights.length ? ` (${lodgingLabel(reg)})` : ''}` : ''}).
+            </div>
+          )}
+          {passed ? (
+            <p className="muted" style={{ marginTop: 10 }}>התחרות כבר התחילה, הרישום סגור.</p>
+          ) : (
+            <>
+              <Form action={saveRegistration} submit={reg ? 'עדכון רישום' : 'הרשמה לתחרות'} className="stack">
+                <input type="hidden" name="competitionId" value={comp.id} />
+                <div className="grid2" style={{ marginTop: 14 }}>
+                  <div><label className="lbl">שם מלא</label><input className="jud-input" disabled value={fullName(user)} readOnly /></div>
+                  <div><label className="lbl">טלפון</label><input className="jud-input jud-mono" disabled value={user.phone} readOnly /></div>
+                </div>
+                <SessionsField sessions={sessions} isChosen={(id) => (reg ? regCovers(reg.sessions, id) : false)} />
+                {lodgingOffered(comp) && (
+                  <LodgingField nights={lodgingNights(comp)} needed={reg?.lodging ?? false} chosen={reg?.lodgingNights ?? []} />
+                )}
+              </Form>
+              {reg && (
+                <div style={{ marginTop: 10 }}>
+                  <Form action={cancelRegistration} submit="ביטול רישום" submitClass="jud-btn-ghost sm danger" confirm="לבטל את הרישום לתחרות? אם שובצת בעמדה, השיבוץ יפונה." inline>
+                    <input type="hidden" name="competitionId" value={comp.id} />
+                  </Form>
+                </div>
               )}
-            </Form>
-            {reg && (
-              <div style={{ marginTop: 10 }}>
-                <Form action={cancelRegistration} submit="ביטול רישום" submitClass="jud-btn-ghost sm danger" confirm="לבטל את הרישום לתחרות? אם שובצת בעמדה, השיבוץ יפונה." inline>
-                  <input type="hidden" name="competitionId" value={comp.id} />
-                </Form>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
