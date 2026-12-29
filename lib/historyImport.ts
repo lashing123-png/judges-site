@@ -15,6 +15,9 @@ export type HistoryRecord = {
   level: string;
   judgeName: string;
   role: string;
+  sessions?: number;
+  lodging?: boolean;
+  fedCompId?: number;
 };
 
 const COLS = {
@@ -47,7 +50,50 @@ export function parseHistoryDate(v: unknown, season: number | null): Date | null
   return new Date(Date.UTC(year, month - 1, day, 12));
 }
 
-export function parseHistoryFile(buf: Buffer, isCsv: boolean): { records: HistoryRecord[]; skipped: number } {
+// דוח השופטים של האיגוד: מזהה תחרות | שם תחרות | תאריך תחילת תחרות | ... | ת"ז | שם פרטי | שם משפחה | תפקיד | לינה | מס' הצגות.
+// מספרי תעודות הזהות לא נקראים ולא נשמרים. שורות של אותו שופט/ת באותו תפקיד ובאותה תחרות מאוחדות.
+const FED = { id: 'מזהה תחרות', name: 'שם תחרות', date: 'תאריך תחילת תחרות', first: 'שם פרטי', last: 'שם משפחה', role: 'תפקיד' };
+function parseFederation(grid: unknown[][]): { records: HistoryRecord[]; skipped: number } | null {
+  const headerIdx = grid.slice(0, 10).findIndex((r) => Object.values(FED).every((h) => r.some((c) => clean(c) === h)));
+  if (headerIdx < 0) return null;
+  const header = grid[headerIdx].map(clean);
+  const get = (r: unknown[], h: string) => (header.includes(h) ? r[header.indexOf(h)] : '');
+  const out = new Map<string, HistoryRecord & { sessions: number }>();
+  let skipped = 0;
+  for (const r of grid.slice(headerIdx + 1)) {
+    const fedCompId = parseInt(clean(get(r, FED.id)), 10);
+    const competition = clean(get(r, FED.name)).slice(0, 200);
+    const judgeName = clean(`${get(r, FED.first)} ${get(r, FED.last)}`).slice(0, 120);
+    const role = normalizeRole(clean(get(r, FED.role))).slice(0, 80);
+    // בקובץ Excel התאריך נשמר כמספר ימים; ככה הוא לא תלוי באזור הזמן של השרת
+    const raw = get(r, FED.date);
+    const date = typeof raw === 'number' ? new Date(Math.round((raw - 25569) * 86_400_000) + 43_200_000) : parseHistoryDate(raw, null);
+    if (!fedCompId || !competition || !judgeName || !role || !date) {
+      skipped++;
+      continue;
+    }
+    const sessions = parseInt(clean(get(r, "מס' הצגות")), 10) || 0;
+    const lodging = clean(get(r, 'לינה')) === 'כן';
+    const key = [fedCompId, clean(get(r, 'מזהה')) || judgeName, role].join('|');
+    const cur = out.get(key);
+    if (cur) {
+      cur.sessions += sessions;
+      cur.lodging ||= lodging;
+    } else {
+      const y = date.getUTCFullYear();
+      out.set(key, { season: date.getUTCMonth() >= 8 ? y + 1 : y, competition, date, location: '', ages: '', level: '', judgeName, role, sessions, lodging, fedCompId });
+    }
+  }
+  // 0 בדוח = מספר ההצגות לא מולא: השתתפות נספרת כהצגה אחת
+  return { records: [...out.values()].map((r) => ({ ...r, sessions: Math.max(1, r.sessions) })), skipped };
+}
+
+export function parseHistoryFile(buf: Buffer, isCsv: boolean): { records: HistoryRecord[]; skipped: number; federation?: boolean } {
+  const plain = isCsv ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true }) : XLSX.read(buf, { type: 'buffer' });
+  for (const name of plain.SheetNames) {
+    const fed = parseFederation(XLSX.utils.sheet_to_json<unknown[]>(plain.Sheets[name], { header: 1, defval: '', raw: true, blankrows: false }));
+    if (fed) return { ...fed, federation: true };
+  }
   const wb = isCsv ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true }) : XLSX.read(buf, { type: 'buffer', cellDates: true });
   // הלשונית הראשונה שיש בה כותרות "שם השופט" ו"תפקיד" (בקובץ המלא זו לשונית Database)
   for (const name of wb.SheetNames) {
@@ -128,12 +174,36 @@ export function summarize(records: HistoryRecord[], match: (n: string) => string
   };
 }
 
-// מחליף את כל ההיסטוריה המיובאת בתוכן הקובץ (הגיליון הוא מקור האמת להיסטוריה)
+// מחליף את ההיסטוריה מהגיליון הישן בתוכן הקובץ (הגיליון הוא מקור האמת שלה). מה שיובא מדוח האיגוד נשאר
 export async function replaceHistory(records: HistoryRecord[], match: (n: string) => string | null) {
   const data = records.map((r) => ({ ...r, judgeId: match(r.judgeName) }));
   await prisma.$transaction(
     async (tx) => {
-      await tx.judgingHistory.deleteMany({});
+      await tx.judgingHistory.deleteMany({ where: { fedCompId: null } });
+      for (let i = 0; i < data.length; i += 2000) await tx.judgingHistory.createMany({ data: data.slice(i, i + 2000) });
+    },
+    { timeout: 60_000 },
+  );
+}
+
+// דוח האיגוד כולל גם תחרויות ששובצו באתר, עם מזהים אחרים. מי שכבר משובץ/ת באתר באותה תחרות לא נספר/ת פעמיים
+const compKey = (name: string, date: Date) => `${date.toISOString().slice(0, 10)}|${nameKey(name).replace(/[^\p{L}\p{N}]/gu, '')}`;
+export async function withoutSiteAssignments(records: HistoryRecord[], match: (n: string) => string | null) {
+  const site = await prisma.assignment.findMany({
+    where: { judgeId: { not: null } },
+    distinct: ['competitionId', 'judgeId'],
+    select: { judgeId: true, competition: { select: { name: true, date: true } } },
+  });
+  const seen = new Set(site.map((a) => `${compKey(a.competition.name, a.competition.date)}|${a.judgeId}`));
+  return records.filter((r) => !r.date || !seen.has(`${compKey(r.competition, r.date)}|${match(r.judgeName)}`));
+}
+
+// דוח האיגוד מתווסף להיסטוריה. רק התחרויות שבקובץ מתעדכנות, כך שאפשר להעלות דוח חדש בלי כפילויות
+export async function mergeFederation(records: HistoryRecord[], compIds: number[], match: (n: string) => string | null) {
+  const data = records.map((r) => ({ ...r, judgeId: match(r.judgeName) }));
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.judgingHistory.deleteMany({ where: { fedCompId: { in: compIds } } });
       for (let i = 0; i < data.length; i += 2000) await tx.judgingHistory.createMany({ data: data.slice(i, i + 2000) });
     },
     { timeout: 60_000 },

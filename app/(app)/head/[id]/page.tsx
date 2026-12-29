@@ -95,7 +95,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
   const judgeIds = [...regIds];
   const [histGroups, pastAssigns] = judgeIds.length
     ? await Promise.all([
-        prisma.judgingHistory.groupBy({ by: ['judgeId', 'role'], where: { judgeId: { in: judgeIds } }, _count: { _all: true }, _max: { date: true } }),
+        prisma.judgingHistory.groupBy({ by: ['judgeId', 'role'], where: { judgeId: { in: judgeIds } }, _sum: { sessions: true }, _max: { date: true } }),
         prisma.assignment.findMany({
           where: { judgeId: { in: judgeIds }, NOT: { competitionId: comp.id } },
           select: { judgeId: true, role: true, competition: { select: { date: true } } },
@@ -115,7 +115,7 @@ export default async function HeadCompetitionPage(props: { params: Promise<{ id:
     const d = date ? iso(date) : '';
     if (d > cur.last) cur.last = d;
   };
-  for (const g of histGroups) bump(g.judgeId, g.role, g._count._all, g._max.date);
+  for (const g of histGroups) bump(g.judgeId, g.role, g._sum.sessions ?? 0, g._max.date);
   for (const a of pastAssigns) bump(a.judgeId, a.role, 1, a.competition.date);
   const byName = (a: (typeof regs)[number], b: (typeof regs)[number]) => compareNames(a.judge, b.judge);
 

@@ -39,6 +39,7 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
       label: a.positionLabel || a.role,
       season: seasonOf(a.competition.date),
       imported: false,
+      count: 1,
     })),
     ...history.map((h) => ({
       key: h.id,
@@ -46,11 +47,12 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
       compName: h.competition,
       date: h.date,
       location: h.location,
-      session: '',
+      session: h.fedCompId ? [h.sessions === 1 ? 'הצגה אחת' : `${h.sessions} הצגות`, h.lodging && 'לינה'].filter(Boolean).join(' · ') : '',
       role: h.role,
       label: h.role,
       season: h.date ? seasonOf(h.date) : h.season ? `${h.season - 1}/${h.season}` : '',
       imported: true,
+      count: h.sessions,
     })),
   ].sort((x, y) => (y.date?.getTime() ?? 0) - (x.date?.getTime() ?? 0));
 
@@ -62,8 +64,8 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
     (r) => (!sp.season || r.season === sp.season) && (!q || r.compName.toLowerCase().includes(q)) && (!l || r.location.toLowerCase().includes(l)) && (!sp.role || r.role === sp.role),
   );
 
-  // כמה הצגות: שני תפקידים באותה הצגה נספרים פעם אחת. בהיסטוריה המיובאת אין פירוט הצגות, וכל רישום נספר כהצגה
-  const countSessions = (list: typeof rows) => new Set(list.map((r) => r.sessionKey)).size;
+  // כמה הצגות: שני תפקידים באותה הצגה נספרים פעם אחת. בהיסטוריה המיובאת נספר מספר ההצגות שנרשם (בגיליון הישן כל רישום הוא הצגה)
+  const countSessions = (list: typeof rows) => [...new Map(list.map((r) => [r.sessionKey, r.count])).values()].reduce((a, b) => a + b, 0);
 
   return (
     <div className="stack">

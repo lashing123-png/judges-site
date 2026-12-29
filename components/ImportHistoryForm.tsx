@@ -20,7 +20,7 @@ export default function ImportHistoryForm({ current }: { current: { rows: number
       onSubmit={(e) => {
         e.preventDefault();
         const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-        if (submitter?.value === 'import' && !window.confirm('לייבא את ההיסטוריה מהקובץ? ההיסטוריה המיובאת הקיימת תוחלף בתוכן הקובץ. שיבוצים שנעשו באתר לא מושפעים.')) return;
+        if (submitter?.value === 'import' && !window.confirm('לייבא את ההיסטוריה מהקובץ? דוח שופטים של האיגוד מתווסף להיסטוריה הקיימת. גיליון השופטים הישן מחליף את מה שיובא ממנו קודם. שיבוצים שנעשו באתר לא מושפעים.')) return;
         const fd = new FormData(e.currentTarget, submitter);
         setSubmittedKey(fileKey);
         startTransition(() => formAction(fd));
@@ -29,6 +29,7 @@ export default function ImportHistoryForm({ current }: { current: { rows: number
       <p className="small muted">
         כרגע במערכת: {current.rows} שורות היסטוריה, מתוכן {current.linked} מקושרות לשופטים באתר.
         הקובץ צריך לכלול את העמודות: עונה, שם התחרות, תאריך, מיקום, גילאים, אזורי/ארצי, שם השופט, תפקיד (כמו לשונית Database בגיליון השופטים).
+        אפשר להעלות גם את דוח השופטים של האיגוד כמו שהוא: הוא מתווסף להיסטוריה, ומספרי תעודות הזהות שבו לא נשמרים.
       </p>
       <div>
         <label className="lbl">קובץ Excel או CSV (עד 4MB)</label>

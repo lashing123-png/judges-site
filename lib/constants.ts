@@ -77,6 +77,8 @@ const HISTORY_ROLE_MAP: Record<string, string> = {
   'שופט פניות ראשי': 'שופט/ת פניות ראשי',
   'שופט זמן ראשי ודירוג': 'שופט זמן ראשי ודירוג',
   'רזרבה': 'רזרבה',
+  'מתלמד שופט ראשי': HEAD_TRAINEE,
+  'מתלמד מזניק': STARTER_TRAINEE,
 };
 export const normalizeRole = (s: string) => {
   const t = s.trim();

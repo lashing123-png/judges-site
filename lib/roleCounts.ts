@@ -33,7 +33,7 @@ async function siteAssignments(r: DateRange) {
 export async function roleCountsByJudge(r: DateRange = {}) {
   const [assigned, history] = await Promise.all([
     siteAssignments(r),
-    prisma.judgingHistory.groupBy({ by: ['judgeId', 'role'], where: { judgeId: { not: null }, ...dateWhere(r) }, _count: { _all: true } }),
+    prisma.judgingHistory.groupBy({ by: ['judgeId', 'role'], where: { judgeId: { not: null }, ...dateWhere(r) }, _sum: { sessions: true } }),
   ]);
   const out = new Map<string, Record<string, number>>();
   const add = (judgeId: string, name: string, n: number) => {
@@ -43,7 +43,7 @@ export async function roleCountsByJudge(r: DateRange = {}) {
     out.set(judgeId, m);
   };
   for (const a of assigned) add(a.judgeId, a.role, 1);
-  for (const g of history) if (g.judgeId) add(g.judgeId, g.role, g._count._all);
+  for (const g of history) if (g.judgeId) add(g.judgeId, g.role, g._sum.sessions ?? 0);
   return out;
 }
 

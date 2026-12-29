@@ -195,11 +195,15 @@ model JudgingHistory {
   judgeName   String
   judgeId     String?
   role        String // מנורמל לרשימת התפקידים באתר (ROLE_OPTIONS)
+  sessions    Int       @default(1) // מספר ההצגות (רק בדוח השופטים של האיגוד; בגיליון הישן כל שורה = הצגה)
+  lodging     Boolean   @default(false)
+  fedCompId   Int? // מזהה התחרות בדוח השופטים של האיגוד. ריק = הגיליון הישן
   createdAt   DateTime  @default(now())
 
   judge User? @relation(fields: [judgeId], references: [id], onDelete: SetNull)
 
   @@index([judgeId])
+  @@index([fedCompId])
 }
 
 // תחרויות מאתר האיגוד שמנהל/ת מחק/ה: הסנכרון היומי לא יוצר אותן מחדש (עד שמחזירים אותן)
