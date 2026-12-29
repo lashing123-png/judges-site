@@ -125,7 +125,7 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
                 {canShare(ready.file) && (
                   <button type="button" className="jud-btn-primary" onClick={() => navigator.share({ files: [ready.file!], title: subject, text }).catch(() => {})}>שליחת הקובץ (וואטסאפ, מייל ועוד)</button>
                 )}
-                {canMail && (
+                {canMail && judge.email && (
                   <button type="button" className="jud-btn-primary" disabled={sending || !!sent?.ok} onClick={() => send(ready.file!)}>{sending ? 'שולח...' : sent?.ok ? 'נשלח ✓' : 'שליחה במייל לשופט/ת'}</button>
                 )}
                 {judge.wa && (
@@ -144,7 +144,8 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
               </div>
               {sent && <div className={`msg ${sent.ok ? 'ok' : 'err'}`} role="status">{sent.message}</div>}
               {judge.wa && <p className="small muted" style={{ marginTop: 8 }}>וואטסאפ: השיחה עם {judge.name} נפתחת עם הודעה מוכנה. את הקובץ שירד צריך לצרף לשיחה, כי וואטסאפ לא מאפשר לאתר לצרף אותו.</p>}
-              {canMail && <p className="small muted" style={{ marginTop: 8 }}>המייל נשלח מחשבון המייל של האתר אל {judge.email}, עם הדוח מצורף.</p>}
+              {canMail && !judge.email && <p className="small muted" style={{ marginTop: 8 }}>אין מייל בכרטיס של {judge.name}, ולכן אי אפשר לשלוח מכאן במייל.</p>}
+              {canMail && judge.email && <p className="small muted" style={{ marginTop: 8 }}>המייל נשלח מחשבון המייל של האתר אל {judge.email}, עם הדוח מצורף.</p>}
             </div>
           )}
         </div>

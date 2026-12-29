@@ -2,6 +2,7 @@ import { after } from 'next/server';
 import type { Competition } from '@prisma/client';
 import { fmtDate } from '@/components/DateText';
 import { audit } from './audit';
+import { hasMail } from './email';
 import { mailReady, sendMail } from './mail';
 import { signupLinkActive } from './signup';
 import { lodgingLabel, lodgingOffered, regSessionsLabel, sessionsOf } from './utils';
@@ -47,7 +48,7 @@ const same = (a: string[], b: string[]) => a.length === b.length && [...a].sort(
 // שולחים רק לכתובת שבכרטיס השופט/ת, ורק כשמשהו השתנה, כדי שאי אפשר יהיה להציף דרך הקישור הפתוח.
 // מחזיר true אם נשלח מייל
 export function confirmSignup(judge: Judge, comp: Competition, choices: Choices, before: Choices | null) {
-  if (!mailReady()) return false;
+  if (!mailReady() || !hasMail(judge.email)) return false;
   if (before && before.lodging === choices.lodging && same(before.sessions, choices.sessions) && same(before.lodgingNights, choices.lodgingNights)) return false;
   after(async () => {
     try {

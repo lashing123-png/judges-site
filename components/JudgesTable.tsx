@@ -35,7 +35,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
     users.filter((u) => matchesSearch(q, [u.firstName, u.lastName, u.email, u.club, u.phone])),
     (u, k) =>
       k === 'name' ? `${u.firstName} ${u.lastName}`
-      : k === 'email' ? u.email
+      : k === 'email' ? u.email || '￿' // בלי מייל בסוף
       : k === 'club' ? u.club || '￿' // בלי אגודה בסוף
       : k === 'status' ? STATUS[u.status].label
       : (u.isAdmin ? 0 : 2) + (u.isHead ? 0 : 1), // מנהלים, שופטים ראשיים, שופטים
@@ -74,7 +74,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
             {shown.map((u) => (
               <tr key={u.id} style={{ opacity: u.status === 'DISABLED' ? 0.6 : 1 }}>
                 <td style={{ fontWeight: 600 }}><Link href={`/profile/${u.id}`}>{u.firstName} {u.lastName}</Link></td>
-                <td dir="ltr" style={{ textAlign: 'right' }}>{u.email}</td>
+                <td dir="ltr" style={{ textAlign: 'right' }}>{u.email || <span className="muted small">אין מייל</span>}</td>
                 <td className="small">{u.club}</td>
                 <td><span className={`jud-chip ${STATUS[u.status].cls}`}>{STATUS[u.status].label}</span></td>
                 <td>
@@ -90,7 +90,7 @@ export default function JudgesTable({ users, meId }: { users: JudgeRow[]; meId: 
                     <div className="row" style={{ gap: 6 }}>
                       <Form action={setAdmin} submit={u.isAdmin ? 'ביטול אדמין' : 'הפוך/י לאדמין'} submitClass="jud-btn-ghost sm" confirm={u.isAdmin ? 'לבטל הרשאת אדמין?' : 'לתת הרשאת אדמין מלאה?'} inline><input type="hidden" name="userId" value={u.id} /></Form>
                       <Form action={setStatus} submit={u.status === 'ACTIVE' ? 'השבתה' : 'הפעלה'} submitClass={`jud-btn-ghost sm ${u.status === 'ACTIVE' ? 'danger' : ''}`} inline><input type="hidden" name="userId" value={u.id} /></Form>
-                      <Form action={resetPassword} submit="איפוס סיסמה" submitClass="jud-btn-ghost sm" confirm="ליצור סיסמה זמנית חדשה?" inline><input type="hidden" name="userId" value={u.id} /></Form>
+                      {u.email && <Form action={resetPassword} submit="איפוס סיסמה" submitClass="jud-btn-ghost sm" confirm="ליצור סיסמה זמנית חדשה?" inline><input type="hidden" name="userId" value={u.id} /></Form>}
                     </div>
                   )}
                 </td>

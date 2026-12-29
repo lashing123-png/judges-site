@@ -1,3 +1,4 @@
+import { showMail } from './email';
 import * as XLSX from 'xlsx';
 import type { TravelDay } from './travel';
 
@@ -57,7 +58,7 @@ export function travelWorkbook(legs: TravelLeg[], skipped: LeagueSkip[] = []) {
       if (km === null) j.missing++;
       else j.km += km;
       detail.push([
-        str(l.name), str(l.email), str(l.phone), str(l.address), str(d.comps.join(', ')), str(l.venue),
+        str(l.name), str(showMail(l.email)), str(l.phone), str(l.address), str(d.comps.join(', ')), str(l.venue),
         str(date(d.day)), str(d.sessions.join('; ')), str(d.lodged ? 'כן' : 'לא'), num(Number(d.out)), num(Number(d.back)),
         calc(`IF(${ref}="","",${ref})`, l.km),
         calc(`IF(${ref}="","",ROUND((J${r}+K${r})*${ref},1))`, km),
@@ -72,7 +73,7 @@ export function travelWorkbook(legs: TravelLeg[], skipped: LeagueSkip[] = []) {
   for (const j of judges.values()) {
     const r = totals.length + 1;
     totals.push([
-      str(j.leg.name), str(j.leg.email), str(j.leg.phone), str(j.leg.address), str(compList(j.comps)), num(j.days.size), num(j.trips),
+      str(j.leg.name), str(showMail(j.leg.email)), str(j.leg.phone), str(j.leg.address), str(compList(j.comps)), num(j.days.size), num(j.trips),
       calc(`SUMIF(${col('B')},B${r},${col('M')})`, round(j.km)),
       calc(`COUNTIFS(${col('B')},B${r},${col('M')},"")`, j.missing),
       calc(`ROUND(H${r}*$M$1,2)`, money(round(j.km) * SHEKEL_PER_KM)),
@@ -99,7 +100,7 @@ export function travelWorkbook(legs: TravelLeg[], skipped: LeagueSkip[] = []) {
     add(
       [
         ['שם השופט', 'מייל', 'תחרות ליגה', 'תאריכים', 'סיבה'].map(str),
-        ...skipped.map((s) => [s.name, s.email, s.competition, s.days.map(date).join(', '), 'בתחרות ליגה ההחזר רק לשופט/ת ראשי/ת'].map(str)),
+        ...skipped.map((s) => [s.name, showMail(s.email), s.competition, s.days.map(date).join(', '), 'בתחרות ליגה ההחזר רק לשופט/ת ראשי/ת'].map(str)),
       ],
       'ליגה - ללא החזר',
       [20, 28, 30, 30, 36],

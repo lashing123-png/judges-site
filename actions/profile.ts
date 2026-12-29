@@ -7,6 +7,7 @@ import { assertUser } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { serializeExperienceRoles } from '@/lib/constants';
+import { hasMail } from '@/lib/email';
 import { internationalCompsError, parseInternationalComps, serializeInternationalComps } from '@/lib/internationalComps';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
@@ -32,7 +33,8 @@ export async function updateProfile(_prev: ActionResult, fd: FormData): Promise<
       seniorityMonth: intOrNull(str(fd, 'seniorityMonth')),
     };
 
-    const email = str(fd, 'email').toLowerCase();
+    // כרטיס בלי מייל נשאר כך עד שמזינים כתובת
+    const email = str(fd, 'email').toLowerCase() || (hasMail(target.email) ? '' : target.email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('כתובת מייל לא תקינה');
     if (email !== target.email) {
       if (await prisma.user.findUnique({ where: { email } })) throw new UserError('כתובת המייל כבר בשימוש');

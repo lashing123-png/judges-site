@@ -7,6 +7,7 @@ import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { mailReady, sendMail } from '@/lib/mail';
 import { fullName } from '@/lib/utils';
+import { hasMail } from '@/lib/email';
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const show = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
@@ -21,6 +22,7 @@ export async function sendTravelReport(fd: FormData): Promise<ActionResult> {
     if (![from, to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new UserError('התאריכים לא תקינים');
     const judge = await prisma.user.findUnique({ where: { id: String(fd.get('judgeId') ?? '') } });
     if (!judge) throw new UserError('השופט/ת לא נמצא/ה');
+    if (!hasMail(judge.email)) throw new UserError('אין מייל בכרטיס השופט/ת');
     const file = fd.get('file');
     if (!(file instanceof File) || !file.size || file.size > MAX_BYTES) throw new UserError('הקובץ חסר או גדול מדי');
     const content = Buffer.from(await file.arrayBuffer());

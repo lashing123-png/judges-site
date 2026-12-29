@@ -10,6 +10,7 @@ import { run, UserError, type ActionResult } from '@/lib/action';
 import { competitionEnded, safeUrl, newSessionId, WHOLE_COMPETITION, type Session } from '@/lib/utils';
 import { validatePositions } from '@/lib/poolLayout';
 import { DEFAULT_EXPERIENCE, hasHeadProfile } from '@/lib/constants';
+import { hasMail, noMailAddress } from '@/lib/email';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 const uname = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
@@ -49,18 +50,22 @@ export async function rejectUser(_p: ActionResult, fd: FormData): Promise<Action
 export async function createUser(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const me = await assertAdmin();
-    const email = str(fd, 'email').toLowerCase();
+    const typed = str(fd, 'email').toLowerCase();
+    const email = typed || noMailAddress();
     const firstName = str(fd, 'firstName');
     const lastName = str(fd, 'lastName');
     if (!firstName || !lastName) throw new UserError('יש להזין שם פרטי ושם משפחה');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserError('כתובת מייל לא תקינה');
     if (await prisma.user.findUnique({ where: { email } })) throw new UserError('כתובת המייל כבר רשומה');
+    // בלי מייל אין זיהוי ייחודי, ולכן לא פותחים כרטיס שני על אותו שם
+    if (!typed && (await prisma.user.findFirst({ where: { firstName, lastName } }))) throw new UserError('כבר יש כרטיס בשם הזה. כדי לפתוח כרטיס נוסף יש להזין מייל.');
     const pw = tempPassword();
     await prisma.user.create({
       data: { email, firstName, lastName, club: str(fd, 'club'), phone: str(fd, 'phone'), status: 'ACTIVE', roleExperience: DEFAULT_EXPERIENCE, passwordHash: await bcrypt.hash(pw, 12) },
     });
-    await audit(me.id, 'יצירת חשבון', `${firstName} ${lastName}`);
+    await audit(me.id, 'יצירת חשבון', `${firstName} ${lastName}${typed ? '' : ' (בלי מייל)'}`);
     revalidatePath('/admin');
+    if (!typed) return 'הכרטיס נוצר בלי מייל. אפשר לשבץ את השופט/ת, אבל כדי להתחבר לאתר צריך להוסיף מייל בכרטיס ואז לאפס סיסמה.';
     return `החשבון נוצר. סיסמה זמנית (מוצגת פעם אחת, יש להעביר לשופט/ת): ${pw}`;
   });
 }
@@ -95,6 +100,7 @@ export async function resetPassword(_p: ActionResult, fd: FormData): Promise<Act
   return run(async () => {
     const me = await assertAdmin();
     const u = await target(fd);
+    if (!hasMail(u.email)) throw new UserError('אין מייל בכרטיס. יש להוסיף מייל לפני שנותנים סיסמה.');
     const pw = tempPassword();
     await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await bcrypt.hash(pw, 12) } });
     await audit(me.id, 'איפוס סיסמה', uname(u));

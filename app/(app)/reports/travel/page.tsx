@@ -1,3 +1,4 @@
+import { showMail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 import { requireAdminPage } from '@/lib/authz';
 import { distanceReady } from '@/lib/googleDistance';
@@ -28,7 +29,7 @@ export default async function TravelReportPage(props: { searchParams: Promise<{ 
           האתר עוד לא מחובר ל-Google Maps, ולכן המרחקים משוערים: ממרכז היישוב של השופט/ת אל הבריכה, בקו אווירי עם תוספת לכבישים (בדרך כלל עד כ-13% מהמרחק האמיתי). אפשר לתקן ק&quot;מ בגיליון &quot;מרחקים&quot; שבקובץ, והסכומים יתעדכנו.
         </div>
       )}
-      <TravelReport key={c ?? ''} canMail={mailReady()} comps={comps} judges={sortByName(judges).map((j) => ({ id: j.id, name: fullName(j), email: j.email, wa: waNumber(j.phone), extra: j.club }))} today={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })} focus={c} />
+      <TravelReport key={c ?? ''} canMail={mailReady()} comps={comps} judges={sortByName(judges).map((j) => ({ id: j.id, name: fullName(j), email: showMail(j.email), wa: waNumber(j.phone), extra: j.club }))} today={new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })} focus={c} />
     </div>
   );
 }
