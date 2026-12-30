@@ -5,10 +5,11 @@ import ImportJudgesForm from '@/components/ImportJudgesForm';
 import ImportHistoryForm from '@/components/ImportHistoryForm';
 import JudgesTable from '@/components/JudgesTable';
 import Phone from '@/components/Phone';
-import { approveUser, createUser, rejectUser } from '@/actions/admin';
+import { approveUser, createUser, rejectUser, setSignupAlerts } from '@/actions/admin';
 import { hasHeadProfile } from '@/lib/constants';
 import { fullName, sortByName } from '@/lib/utils';
 import { showMail } from '@/lib/email';
+import { mailReady } from '@/lib/mail';
 import Link from 'next/link';
 
 export default async function AdminUsers() {
@@ -40,7 +41,7 @@ export default async function AdminUsers() {
         </Form>
       </div>
 
-      <div className="card">
+      <div className="card" id="pending">
         <h2 className="jud-heading h2" style={{ marginBottom: 10 }}>בקשות הרשמה ממתינות ({pending.length})</h2>
         {pending.length === 0 ? (
           <div className="muted small">אין בקשות ממתינות.</div>
@@ -66,6 +67,12 @@ export default async function AdminUsers() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {mailReady() && (
+          <div className="row small" style={{ marginTop: 14 }}>
+            <span>{me.signupAlerts ? `על כל הרשמה חדשה נשלח מייל אל ${showMail(me.email)}.` : 'לא נשלח אליך מייל על הרשמות חדשות.'}</span>
+            <Form action={setSignupAlerts} submit={me.signupAlerts ? 'כיבוי התראות במייל' : 'הפעלת התראות במייל'} submitClass="jud-btn-ghost sm" inline><input type="hidden" name="on" value={me.signupAlerts ? '0' : '1'} /></Form>
           </div>
         )}
       </div>

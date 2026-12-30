@@ -35,6 +35,18 @@ export async function approveUser(_p: ActionResult, fd: FormData): Promise<Actio
   });
 }
 
+// כל אדמין מפעיל/ה או מכבה את ההתראות רק לעצמו/ה
+export async function setSignupAlerts(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const me = await assertAdmin();
+    const on = fd.get('on') === '1';
+    if (on && !hasMail(me.email)) throw new UserError('אין מייל בכרטיס שלך');
+    await prisma.user.update({ where: { id: me.id }, data: { signupAlerts: on } });
+    revalidatePath('/admin');
+    return on ? 'ההתראות הופעלו' : 'ההתראות כובו';
+  });
+}
+
 export async function rejectUser(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const me = await assertAdmin();

@@ -23,6 +23,7 @@ model User {
   status             UserStatus @default(PENDING)
   isAdmin            Boolean    @default(false)
   isInstructor       Boolean    @default(false) // מעביר/ה קורסי שופטים (רק אדמין מסמן/ת)
+  signupAlerts       Boolean    @default(false) // אדמין שמקבל/ת מייל על כל הרשמה עצמית חדשה
   club               String     @default("")
   phone              String     @default("")
   address            String     @default("") // כתובת מגורים

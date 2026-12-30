@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react';
+import { prisma } from '@/lib/prisma';
 import { requireUser, managedCompetitionIds, managesAll } from '@/lib/authz';
 import { fullName } from '@/lib/utils';
 import { canTeach } from '@/lib/courses';
 import Nav from '@/components/Nav';
+import PendingNotice from '@/components/PendingNotice';
 import { NO_PHOTO_LOGO } from '@/lib/photo';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const managed = await managedCompetitionIds(user);
 
-  const items = [
+  // בקשות הרשמה שממתינות לאישור: מספר ליד "ניהול" והתראה בראש העמוד
+  const waiting = user.isAdmin ? await prisma.user.findMany({ where: { status: 'PENDING' }, select: { firstName: true, lastName: true } }) : [];
+
+  const items: { href: string; label: string; count?: number }[] = [
     { href: '/profile', label: 'כרטיס שופט/ת' },
     { href: '/competitions', label: 'תחרויות' },
     { href: '/rules', label: 'חוקה ודפי עזר' },
@@ -18,7 +23,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const head = managesAll(user) || managed.length > 0;
   if (head) items.push({ href: '/head', label: 'שופטים ראשיים' });
   if (head) items.push({ href: '/reports', label: 'דו״חות' });
-  if (user.isAdmin) items.push({ href: '/admin', label: 'ניהול' });
+  if (user.isAdmin) items.push({ href: '/admin', label: 'ניהול', count: waiting.length });
 
   const role = user.isAdmin ? 'מנהל/ת מערכת' : managesAll(user) ? 'שופט/ת ראשי/ת' : managed.length ? 'שופט/ת ראשי/ת (בתחרות משויכת)' : 'שופט/ת';
 
@@ -44,7 +49,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="lane-rope" />
       </header>
-      <main className="wrap">{children}</main>
+      <main className="wrap">
+        {user.isAdmin && <PendingNotice count={waiting.length} name={waiting.length ? fullName(waiting[0]) : ''} />}
+        {children}
+      </main>
     </>
   );
 }

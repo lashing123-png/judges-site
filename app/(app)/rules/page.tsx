@@ -17,6 +17,9 @@ const LAP_SHEETS: Doc[] = [
   { title: 'דף ספירה 1500 מ׳ חופשי, בריכה ארוכה (50 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 3 טבלאות ספירה.', file: 'lap-count-1500-50m.pdf', size: '49KB' },
   { title: 'דף ספירה 1500 מ׳ חופשי, בריכה קצרה (25 מ׳)', about: 'טופס רשמי של World Aquatics. באנגלית, עמוד אחד עם 3 טבלאות ספירה.', file: 'lap-count-1500-25m.pdf', size: '49KB' },
 ];
+const FORMS: Doc[] = [
+  { title: 'כרטיס חניך, קורס שופטים (5 הצגות)', about: 'להדפסה ולמילוי במהלך החניכה, עם קוד QR להרשמה לאתר. עמוד אחד.', file: 'trainee-card-5-sessions.pdf', size: '185KB' },
+];
 
 export default async function RulesPage() {
   await requireUser();
@@ -40,6 +43,7 @@ export default async function RulesPage() {
   return (
     <div className="stack">
       {section('חוקת השחייה', RULES, 'עוד לא נוספו קבצים.')}
+      {section('טפסים', FORMS, 'עוד לא נוספו טפסים.')}
       {section('דפי עזר', HELP_PAGES, 'עוד לא נוספו דפי עזר.')}
       {section('דפי ספירה', LAP_SHEETS, 'עוד לא נוספו דפי ספירה.')}
     </div>

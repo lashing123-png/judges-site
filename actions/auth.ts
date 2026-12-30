@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { run, UserError, type ActionResult } from '@/lib/action';
 import { DEFAULT_EXPERIENCE } from '@/lib/constants';
+import { alertNewRegistration } from '@/lib/registerAlert';
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 
@@ -25,7 +26,7 @@ export async function registerAction(_prev: ActionResult, fd: FormData): Promise
     if (password !== confirm) throw new UserError('הסיסמאות אינן זהות');
     if (await prisma.user.findUnique({ where: { email } })) throw new UserError('כתובת המייל כבר רשומה במערכת');
 
-    await prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         email,
         firstName,
@@ -37,6 +38,7 @@ export async function registerAction(_prev: ActionResult, fd: FormData): Promise
         roleExperience: DEFAULT_EXPERIENCE,
       },
     });
+    alertNewRegistration(user);
     return 'הבקשה נשלחה. תוכלו להתחבר לאחר שמנהל/ת המערכת יאשר את החשבון.';
   });
 }

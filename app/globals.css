@@ -43,6 +43,7 @@ textarea.jud-input{resize:vertical}
 .jud-tabs-scroll{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none}
 .jud-tabs-scroll::-webkit-scrollbar{display:none}
 .jud-tab{padding:10px 4px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:3px solid transparent;color:#fff;opacity:.7;white-space:nowrap}
+.nav-count{display:inline-block;min-width:18px;margin-inline-start:6px;padding:0 5px;border-radius:9px;background:#fff;color:#122629;font-size:12px;line-height:18px;text-align:center}
 .jud-tab.active{opacity:1;border-bottom-color:var(--accent)}
 .jud-table{width:100%;border-collapse:collapse}
 .jud-table th{text-align:start;font-size:12.5px;color:var(--ink-soft);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
