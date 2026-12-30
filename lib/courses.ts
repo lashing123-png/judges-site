@@ -12,9 +12,10 @@ export const courseLabel = (name: string) => (/^קורס(\s|$)/.test(name) ? nam
 export const reimbursed = { approvedAt: { not: null }, online: false } as const;
 
 // מפגש כ"תחרות" של יום אחד, כדי שיחושב באותם כללים: הלוך וחזור לכל יום, ולינה מבטלת את הדרך הביתה באותו לילה
-export function meetingEntry(name: string, m: { date: Date; lodging: boolean }) {
+export function meetingEntry(name: string, m: { courseId: string; date: Date; lodging: boolean }) {
   const day = iso(m.date);
-  const comp: Pick<Competition, 'name' | 'date' | 'endDate' | 'sessions'> = {
+  const comp: Pick<Competition, 'id' | 'name' | 'date' | 'endDate' | 'sessions'> = {
+    id: courseRef(m.courseId),
     name: courseLabel(name),
     date: m.date,
     endDate: null,

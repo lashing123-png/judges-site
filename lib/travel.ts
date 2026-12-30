@@ -4,8 +4,9 @@ import { iso, regCovers, sessionDay, sessionsOf } from './utils';
 // הכלל: הלוך וחזור לכל יום תחרות, בלי קשר למספר ההצגות. שופט/ת שקיבל/ה לינה בתחרות (גם אם רק
 // בחלק מהלילות) מקבל/ת בה רק הלוך ביום ההשתתפות הראשון וחזור ביום ההשתתפות האחרון.
 
-export type TravelDay = { day: string; comps: string[]; sessions: string[]; lodged: boolean; out: boolean; back: boolean };
-type Comp = { name: string; date: Date; endDate?: Date | null; sessions: unknown };
+// parts: התחרויות והקורסים של אותו יום באותו מקום. key מבדיל בין תחרויות בעלות אותו שם
+export type TravelDay = { day: string; parts: { key: string; comp: string; sessions: string[] }[]; lodged: boolean; out: boolean; back: boolean };
+type Comp = { id?: string; name: string; date: Date; endDate?: Date | null; sessions: unknown };
 type Reg = { sessions: string[]; lodging: boolean; lodgingNights: string[] };
 
 const DAY_MS = 86_400_000;
@@ -41,13 +42,13 @@ export const competitionDayList = (comp: Comp) => [...participation(comp, WHOLE)
 // כל ההרשמות של שופט/ת אחד/ת באותה בריכה, ביחד: שתי תחרויות באותו יום ובאותה בריכה הן נסיעה אחת
 export function travelDays(entries: { comp: Comp; reg: Reg }[]): { days: TravelDay[]; notes: string[] } {
   const notes: string[] = [];
-  const merged = new Map<string, { comp: string; sessions: string[] }[]>();
+  const merged = new Map<string, TravelDay['parts']>();
   const nights = new Set<string>(); // לילות הלינה עצמם, לעמודת הלינה בדוח
   const away = new Set<string>(); // לילות שאין אחריהם או לפניהם נסיעה הביתה
   for (const { comp, reg } of entries) {
     const p = participation(comp, reg);
     notes.push(...p.notes);
-    for (const [d, sessions] of p.byDay) merged.set(d, [...(merged.get(d) ?? []), { comp: comp.name, sessions }]);
+    for (const [d, sessions] of p.byDay) merged.set(d, [...(merged.get(d) ?? []), { key: comp.id ?? comp.name, comp: comp.name, sessions }]);
     if (!reg.lodging) continue;
     const ds = [...p.byDay.keys()].sort();
     const between: string[] = [];
@@ -67,17 +68,13 @@ export function travelDays(entries: { comp: Comp; reg: Reg }[]): { days: TravelD
     return true;
   };
   return {
-    days: days.map((day, i) => {
-      const parts = merged.get(day)!;
-      return {
-        day,
-        comps: parts.map((p) => p.comp),
-        sessions: parts.map((p) => (parts.length > 1 ? `${p.comp}: ` : '') + p.sessions.join(', ')),
-        lodged: nights.has(day),
-        out: i === 0 || !stayed(days[i - 1], day),
-        back: i === days.length - 1 || !stayed(day, days[i + 1]),
-      };
-    }),
+    days: days.map((day, i) => ({
+      day,
+      parts: merged.get(day)!,
+      lodged: nights.has(day),
+      out: i === 0 || !stayed(days[i - 1], day),
+      back: i === days.length - 1 || !stayed(day, days[i + 1]),
+    })),
     notes,
   };
 }
