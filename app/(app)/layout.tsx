@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (canTeach(user)) items.push({ href: '/courses', label: 'קורסי שופטים' });
   const head = managesAll(user) || managed.length > 0;
   if (head) items.push({ href: '/head', label: 'שופטים ראשיים' });
+  if (head) items.push({ href: '/feedback', label: 'משוב חניכה' });
   if (head) items.push({ href: '/reports', label: 'דו״חות' });
   if (user.isAdmin) items.push({ href: '/admin', label: 'ניהול', count: waiting.length });
 

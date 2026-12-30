@@ -42,6 +42,38 @@ model User {
   photo         UserPhoto?
   signatures    ReportSignature[]
   taught        CourseMeeting[]
+  feedbackAbout TraineeFeedback[]      @relation("trainee")
+  feedbackGiven TraineeFeedback[]      @relation("author")
+}
+
+// טופס משוב לחניכה בשיפוט (lib/feedbackForm.ts). השמות נשמרים גם אם החשבון נמחק
+model TraineeFeedback {
+  id          String   @id @default(cuid())
+  traineeId   String? // ריק = חניך/ה בלי כרטיס באתר
+  traineeName String
+  mentorName  String
+  competition String
+  location    String   @default("")
+  date        DateTime
+  role        String
+  sessionNo   Int
+  ratings     Json // { מפתח השורה: 1-4, או 0 = לא רלוונטי }
+  strengths   String   @default("")
+  improve     String   @default("")
+  notes       String   @default("")
+  ready       Boolean // מוכן/ה לשיפוט עצמאי; אחרת זקוק/ה להצגת חניכה נוספת
+  moreAt      String   @default("")
+  mentorSign  Bytes // PNG
+  traineeSign Bytes?
+  authorId    String?
+  authorName  String
+  createdAt   DateTime @default(now())
+
+  trainee User? @relation("trainee", fields: [traineeId], references: [id], onDelete: SetNull)
+  author  User? @relation("author", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([authorId])
+  @@index([traineeId])
 }
 
 // קורס שופטים, לצורך החזרי נסיעות למי שמעביר/ה אותו

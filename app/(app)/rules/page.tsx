@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { requireUser } from '@/lib/authz';
+import { canGiveFeedback } from '@/lib/feedback';
 
 type Doc = { title: string; about: string; file: string; size: string };
 
@@ -22,8 +25,8 @@ const FORMS: Doc[] = [
 ];
 
 export default async function RulesPage() {
-  await requireUser();
-  const section = (title: string, docs: Doc[], empty: string) => (
+  const feedback = await canGiveFeedback(await requireUser());
+  const section = (title: string, docs: Doc[], empty: string, extra?: ReactNode) => (
     <div className="card">
       <h2 className="jud-heading h2" style={{ marginBottom: 12 }}>{title}</h2>
       {docs.length === 0 && <div className="muted">{empty}</div>}
@@ -37,13 +40,22 @@ export default async function RulesPage() {
             <a className="jud-btn-primary" style={{ textDecoration: 'none' }} href={`/files/${d.file}`} target="_blank" rel="noreferrer" aria-label={`פתיחת ${d.title}`}>פתיחה (PDF, ‏{d.size})</a>
           </div>
         ))}
+        {extra}
       </div>
     </div>
   );
   return (
     <div className="stack">
       {section('חוקת השחייה', RULES, 'עוד לא נוספו קבצים.')}
-      {section('טפסים', FORMS, 'עוד לא נוספו טפסים.')}
+      {section('טפסים', FORMS, 'עוד לא נוספו טפסים.', feedback && (
+        <div className="note-item row between" style={{ gap: 10 }}>
+          <div>
+            <div style={{ fontWeight: 600 }}>טופס משוב לחניכה בשיפוט</div>
+            <div className="small muted">למילוי באתר, לשופטים ראשיים בלבד. אחרי השמירה אפשר להדפיס או לשמור כ-PDF.</div>
+          </div>
+          <Link className="jud-btn-primary" style={{ textDecoration: 'none' }} href="/feedback/new">מילוי באתר</Link>
+        </div>
+      ))}
       {section('דפי עזר', HELP_PAGES, 'עוד לא נוספו דפי עזר.')}
       {section('דפי ספירה', LAP_SHEETS, 'עוד לא נוספו דפי ספירה.')}
     </div>

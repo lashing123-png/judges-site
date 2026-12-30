@@ -5,10 +5,8 @@ import { prisma } from '@/lib/prisma';
 import { assertManage } from '@/lib/authz';
 import { audit } from '@/lib/audit';
 import { run, UserError, type ActionResult } from '@/lib/action';
-import { imageType } from '@/lib/photo';
+import { readSignature } from '@/lib/signature';
 import { fullName, sessionsOf, WHOLE_COMPETITION } from '@/lib/utils';
-
-const MAX_BYTES = 300 * 1024;
 
 function refresh(competitionId: string) {
   revalidatePath(`/head/${competitionId}`);
@@ -25,9 +23,7 @@ export async function signReport(input: { competitionId: string; sessionId: stri
     if (!comp) throw new UserError('התחרות לא נמצאה');
     const session = [WHOLE_COMPETITION, ...sessionsOf(comp.sessions)].find((s) => s.id === input.sessionId);
     if (!session) throw new UserError('ההצגה לא נמצאה. יש לרענן את הדף');
-    const m = /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(String(input.image));
-    const data = Buffer.from(m?.[1] ?? '', 'base64');
-    if (imageType(data) !== 'image/png' || data.length > MAX_BYTES) throw new UserError('החתימה לא נקלטה. יש לנקות ולחתום שוב');
+    const data = readSignature(input.image);
     const row = { signerName: fullName(me), data, signedAt: new Date() };
     await prisma.reportSignature.upsert({
       where: { competitionId_sessionId_signerId: { competitionId, sessionId: session.id, signerId: me.id } },
