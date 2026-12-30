@@ -11,13 +11,13 @@ import Form from '@/components/Form';
 export default async function CoursesPage() {
   const me = await requireUser();
   if (!canTeach(me)) redirect('/profile');
-  // מי שאינו/ה אדמין רואה רק את המפגשים שלו/ה. שמות הקורסים משותפים, כי אפשר להעביר קורס ביחד
+  // מעבירי הקורסים רושמים גם זה לזה, ולכן רואים את כל המפגשים. אישור ועריכת קורס: רק אדמין
   const [courses, instructors] = await Promise.all([
     prisma.course.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { meetings: { where: me.isAdmin ? {} : { judgeId: me.id }, orderBy: { date: 'asc' }, include: { judge: true } } },
+      include: { meetings: { orderBy: { date: 'asc' }, include: { judge: true } } },
     }),
-    me.isAdmin ? prisma.user.findMany({ where: { isInstructor: true, status: 'ACTIVE' } }).then(sortByName) : null,
+    prisma.user.findMany({ where: { isInstructor: true, status: 'ACTIVE' } }).then(sortByName),
   ]);
   const shown = courses.filter((c) => c.meetings.length);
   // בקשות לאישור: קורס + מי שהעביר/ה, עם כל המפגשים שלו/ה ביחד
@@ -57,16 +57,16 @@ export default async function CoursesPage() {
         <p className="small muted" style={{ marginBottom: 14 }}>
           לכל יום שבו הועבר קורס רושמים מפגש אחד, גם אם היו בו כמה שיעורים. ההחזר הוא הלוך וחזור מכתובת המגורים שבכרטיס. {me.isAdmin ? 'מפגש שאדמין רושם/ת מאושר מיד.' : 'המפגשים נכנסים לדוח החזר הנסיעות אחרי אישור של אדמין.'}
         </p>
-        {instructors && !instructors.length ? (
+        {!instructors.length ? (
           <div className="notice info">עוד לא סומנו מעבירי קורסים. מסמנים בכרטיס השופט/ת: &quot;מעביר/ה קורסי שופטים&quot;.</div>
         ) : (
-          <CourseForm courses={courses.map((c) => ({ id: c.id, name: c.name, location: c.location }))} instructors={instructors?.map((j) => ({ id: j.id, name: fullName(j) }))} />
+          <CourseForm courses={courses.map((c) => ({ id: c.id, name: c.name, location: c.location }))} instructors={instructors.map((j) => ({ id: j.id, name: fullName(j) }))} self={me.isAdmin ? undefined : me.id} />
         )}
         {!me.isAdmin && !me.address.trim() && <div className="notice info" style={{ marginTop: 12 }}>חסרה כתובת מגורים בכרטיס שלך, ובלעדיה אי אפשר לחשב החזר.</div>}
       </div>
 
       <div className="card">
-        <h2 className="jud-heading h2" style={{ marginBottom: 10 }}>{me.isAdmin ? 'כל הקורסים' : 'הקורסים שלי'}</h2>
+        <h2 className="jud-heading h2" style={{ marginBottom: 10 }}>כל הקורסים</h2>
         {!shown.length && <div className="muted small">עוד לא נרשמו מפגשים.</div>}
         <div className="stack">
           {shown.map((c) => (
@@ -75,12 +75,12 @@ export default async function CoursesPage() {
               <div className="small muted" style={{ marginBottom: 8 }}>{c.location || 'בלי כתובת'}</div>
               <div className="tblwrap">
                 <table className="jud-table cards">
-                  <thead><tr><th>תאריך</th>{me.isAdmin && <th>מי העביר/ה</th>}<th>סוג</th><th>סטטוס</th><th></th></tr></thead>
+                  <thead><tr><th>תאריך</th><th>מי העביר/ה</th><th>סוג</th><th>סטטוס</th><th></th></tr></thead>
                   <tbody>
                     {c.meetings.map((m) => (
                       <tr key={m.id}>
                         <td><DateText date={m.date} /></td>
-                        {me.isAdmin && <td>{fullName(m.judge)}</td>}
+                        <td>{fullName(m.judge)}</td>
                         <td>{m.online ? 'בזום, בלי החזר' : m.lodging ? 'פרונטלי, עם לינה' : 'פרונטלי'}</td>
                         <td><span className={`jud-chip ${m.approvedAt ? 'chip-ok' : 'chip-accent'}`}>{m.approvedAt ? 'מאושר' : 'ממתין לאישור'}</span></td>
                         <td>

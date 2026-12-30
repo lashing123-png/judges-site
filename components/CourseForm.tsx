@@ -8,8 +8,8 @@ import type { ActionResult } from '@/lib/action';
 type Row = { date: string; online: boolean; lodging: boolean };
 const blank: Row = { date: '', online: false, lodging: false };
 
-// רישום קורס: קורס חדש או קיים, ושורה לכל מפגש. instructors נשלח רק לאדמין
-export default function CourseForm({ courses, instructors }: { courses: { id: string; name: string; location: string }[]; instructors?: { id: string; name: string }[] }) {
+// רישום קורס: קורס חדש או קיים, ושורה לכל מפגש. self: מי שמסומן/ת מראש (מעביר/ת קורס שאינו/ה אדמין)
+export default function CourseForm({ courses, instructors, self }: { courses: { id: string; name: string; location: string }[]; instructors: { id: string; name: string }[]; self?: string }) {
   const [courseId, setCourseId] = useState('');
   const [rows, setRows] = useState<Row[]>([blank]);
   const set = (i: number, r: Partial<Row>) => setRows(rows.map((x, k) => (k === i ? { ...x, ...r } : x)));
@@ -28,15 +28,12 @@ export default function CourseForm({ courses, instructors }: { courses: { id: st
     <Form action={submit} submit="שמירת המפגשים" className="stack" resetOnOk>
       <input type="hidden" name="meetings" value={JSON.stringify(rows)} />
       <div className="grid2">
-        {instructors && (
-          <div>
-            <label className="lbl" htmlFor="cr-judge">מי העביר/ה</label>
-            <select id="cr-judge" className="jud-input" name="judgeId" defaultValue="" required>
-              <option value="" disabled>בחירה</option>
-              {instructors.map((j) => (<option key={j.id} value={j.id}>{j.name}</option>))}
-            </select>
+        <fieldset style={{ border: 0, padding: 0, margin: 0, gridColumn: '1 / -1' }}>
+          <legend className="lbl">מי העביר/ה (אפשר לבחור יותר מאחד/ת)</legend>
+          <div className="row">
+            {instructors.map((j) => (<label key={j.id} className="opt"><input type="checkbox" name="judgeId" value={j.id} defaultChecked={j.id === self} /> {j.name}</label>))}
           </div>
-        )}
+        </fieldset>
         <div>
           <label className="lbl" htmlFor="cr-course">קורס</label>
           <select id="cr-course" className="jud-input" name="courseId" value={courseId} onChange={(e) => setCourseId(e.target.value)}>
@@ -58,10 +55,11 @@ export default function CourseForm({ courses, instructors }: { courses: { id: st
             <div key={i} className="row">
               <input className="jud-input" type="date" style={{ width: 170 }} value={r.date} onChange={(e) => set(i, { date: e.target.value })} aria-label={`תאריך מפגש ${i + 1}`} required />
               <label className="opt"><input type="checkbox" checked={r.online} onChange={(e) => set(i, { online: e.target.checked, lodging: false })} /> בזום</label>
-              {!r.online && <label className="opt"><input type="checkbox" checked={r.lodging} onChange={(e) => set(i, { lodging: e.target.checked })} /> קיבלתי לינה באותו לילה</label>}
+              {!r.online && <label className="opt"><input type="checkbox" checked={r.lodging} onChange={(e) => set(i, { lodging: e.target.checked })} /> עם לינה באותו לילה</label>}
               {rows.length > 1 && <button type="button" className="jud-btn-ghost sm" onClick={() => setRows(rows.filter((_, k) => k !== i))}>הסרה</button>}
             </div>
           ))}
+          <p className="small muted">המפגשים והלינה נרשמים לכל מי שנבחרו. אם רק חלק מהם היו במפגש או קיבלו לינה, רושמים אותם בנפרד.</p>
           <button type="button" className="jud-btn-ghost sm" style={{ width: 'fit-content' }} onClick={() => setRows([...rows, blank])}>+ מפגש נוסף</button>
         </div>
       </fieldset>

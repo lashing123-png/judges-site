@@ -38,15 +38,16 @@ function readMeetings(raw: string) {
   return [...out.values()];
 }
 
-// רישום מפגשים. מעביר/ת קורס רושם/ת רק לעצמו/ה, והמפגש ממתין לאישור. אדמין רושם/ת לכל מעביר/ת קורס, ומאושר מיד
+// רישום מפגשים למעביר/ת קורס אחד/ת או יותר. מה שאדמין רושם/ת מאושר מיד, וכל השאר ממתין לאישור
 export async function addMeetings(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const me = await assertUser();
     if (!canTeach(me)) throw new UserError('אין הרשאה לפעולה זו');
     const meetings = readMeetings(String(fd.get('meetings') ?? ''));
-    const judgeId = me.isAdmin ? str(fd, 'judgeId') : me.id;
-    const judge = await prisma.user.findFirst({ where: { id: judgeId, isInstructor: true, status: 'ACTIVE' } });
-    if (!judge) throw new UserError('יש לבחור מי העביר/ה את הקורס');
+    const judgeIds = [...new Set(fd.getAll('judgeId').map(String))];
+    if (!judgeIds.length) throw new UserError('יש לבחור מי העביר/ה את הקורס');
+    const judges = await prisma.user.findMany({ where: { id: { in: judgeIds }, isInstructor: true, status: 'ACTIVE' } });
+    if (judges.length !== judgeIds.length) throw new UserError('חלק ממי שנבחרו כבר לא מסומנים כמעבירי קורסים. יש לרענן את העמוד');
     const existing = str(fd, 'courseId');
     const name = str(fd, 'name');
     const location = str(fd, 'location');
@@ -57,17 +58,18 @@ export async function addMeetings(_p: ActionResult, fd: FormData): Promise<Actio
       const course = existing ? await tx.course.findUnique({ where: { id: existing } }) : await tx.course.create({ data: { name, location } });
       if (!course) throw new UserError('הקורס לא נמצא. יש לרענן את העמוד');
       if (!course.location && meetings.some((m) => !m.online)) throw new UserError('לקורס הזה אין כתובת. אדמין יכול/ה להוסיף אותה בעריכת הקורס');
-      const dup = await tx.courseMeeting.findFirst({ where: { courseId: course.id, judgeId, date: { in: meetings.map((m) => m.date) } } });
-      if (dup) throw new UserError(`המפגש ב-${fmtDate(dup.date)} כבר רשום`);
+      const dup = await tx.courseMeeting.findFirst({ where: { courseId: course.id, judgeId: { in: judgeIds }, date: { in: meetings.map((m) => m.date) } }, include: { judge: true } });
+      if (dup) throw new UserError(`המפגש ב-${fmtDate(dup.date)} כבר רשום אצל ${fullName(dup.judge)}. שום דבר לא נשמר`);
       await tx.courseMeeting.createMany({
-        data: meetings.map((m) => ({ ...m, courseId: course.id, judgeId, ...(me.isAdmin && { approvedAt: new Date(), approvedById: me.id }) })),
+        data: judgeIds.flatMap((judgeId) => meetings.map((m) => ({ ...m, courseId: course.id, judgeId, ...(me.isAdmin && { approvedAt: new Date(), approvedById: me.id }) }))),
       });
       return course.name;
     });
-    await audit(me.id, 'רישום מפגשי קורס', `${label}, ${fullName(judge)}: ${meetings.map((m) => fmtDate(m.date)).join(', ')}`);
+    await audit(me.id, 'רישום מפגשי קורס', `${label}, ${judges.map(fullName).join(', ')}: ${meetings.map((m) => fmtDate(m.date)).join(', ')}`);
     refresh();
     const n = meetings.length === 1 ? 'המפגש נרשם' : `${meetings.length} מפגשים נרשמו`;
-    return me.isAdmin ? `${n}, וזה כבר בדוח החזר הנסיעות` : `${n}. אחרי אישור אדמין זה ייכנס לדוח החזר הנסיעות`;
+    const who = judges.length > 1 ? ` ל-${judges.length} מעבירי קורס` : '';
+    return me.isAdmin ? `${n}${who}, וזה כבר בדוח החזר הנסיעות` : `${n}${who}. אחרי אישור אדמין זה ייכנס לדוח החזר הנסיעות`;
   });
 }
 
@@ -85,12 +87,13 @@ export async function approveMeetings(_p: ActionResult, fd: FormData): Promise<A
   });
 }
 
-// מחיקת מפגש: מעביר/ת הקורס יכול/ה למחוק מפגש שלו/ה שעוד לא אושר, ואדמין כל מפגש. קורס שנשאר בלי מפגשים נמחק
+// מחיקת מפגש: מעבירי הקורסים רושמים זה לזה, ולכן יכולים למחוק כל מפגש שעוד לא אושר. אדמין יכול/ה למחוק כל מפגש. קורס שנשאר בלי מפגשים נמחק
 export async function deleteMeeting(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const me = await assertUser();
+    if (!canTeach(me)) throw new UserError('אין הרשאה לפעולה זו');
     const m = await prisma.courseMeeting.findUnique({ where: { id: str(fd, 'meetingId') }, include: { course: true, judge: true } });
-    if (!m || (!me.isAdmin && m.judgeId !== me.id)) throw new UserError('המפגש לא נמצא');
+    if (!m) throw new UserError('המפגש לא נמצא');
     if (!me.isAdmin && m.approvedAt) throw new UserError('המפגש כבר אושר. כדי לשנות אותו יש לפנות לאדמין');
     await prisma.$transaction([
       prisma.courseMeeting.deleteMany({ where: { id: m.id, ...(!me.isAdmin && { approvedAt: null }) } }),
