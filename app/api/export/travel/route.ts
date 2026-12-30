@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/authz';
 import { fullName, sortByJudgeName } from '@/lib/utils';
+import { courseIds, courseRef, meetingEntry, reimbursed } from '@/lib/courses';
 import { travelDays } from '@/lib/travel';
 import { directionsLink, distanceReady, distancesTo, type Distance } from '@/lib/googleDistance';
 import { estimateKm } from '@/lib/estimate';
@@ -10,6 +11,8 @@ import { travelWorkbook, type LeagueSkip, type TravelLeg } from '@/lib/travelRep
 
 
 export const maxDuration = 300;
+
+type Entry = Parameters<typeof travelDays>[0][number];
 
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s));
 
@@ -26,7 +29,7 @@ export async function GET(req: Request) {
   const to = q.get('to');
   const ids = q.getAll('c');
   const judgeId = q.get('judge') || null;
-  if (!isDay(from) || !isDay(to) || from > to || !ids.length) return new Response('יש לבחור תאריכים ותחרות אחת לפחות', { status: 400 });
+  if (!isDay(from) || !isDay(to) || from > to || !ids.length) return new Response('יש לבחור תאריכים ותחרות או קורס אחד לפחות', { status: 400 });
 
   // מי שסומן/ה "לא הגיע/ה" לא מקבל/ת החזר
   const all = sortByJudgeName(
@@ -52,17 +55,26 @@ export async function GET(req: Request) {
 
   // קיבוץ לפי שופט/ת ובריכה. הזכאות מחושבת על כל ימי ההשתתפות, ורק אחר כך נחתכת לטווח,
   // כדי ששני דוחות עוקבים לא יכפילו או יפספסו נסיעה
-  const groups = new Map<string, { venue: string; regs: typeof regs }>();
-  for (const r of regs) {
-    const venue = (q.get(`venue_${r.competitionId}`) ?? r.competition.location).trim().replace(/\s+/g, ' ').slice(0, 200);
-    const key = `${r.judgeId}|${venue || r.competitionId}`;
+  const taught = courseIds(ids);
+  const meetings = taught.length
+    ? await prisma.courseMeeting.findMany({ where: { courseId: { in: taught }, ...reimbursed, ...(judgeId && { judgeId }) }, include: { judge: true, course: true }, orderBy: { date: 'asc' } })
+    : [];
+  // תחרויות וקורסים ביחד: שניהם באותו מקום ובאותו יום הם נסיעה אחת
+  const entries = sortByJudgeName([
+    ...regs.map((r) => ({ judge: r.judge, ref: r.competitionId, location: r.competition.location, entry: { comp: r.competition, reg: r } as Entry })),
+    ...meetings.map((m) => ({ judge: m.judge, ref: courseRef(m.courseId), location: m.course.location, entry: meetingEntry(m.course.name, m) as Entry })),
+  ]);
+  const groups = new Map<string, { venue: string; regs: typeof entries }>();
+  for (const r of entries) {
+    const venue = (q.get(`venue_${r.ref}`) ?? r.location).trim().replace(/\s+/g, ' ').slice(0, 200);
+    const key = `${r.judge.id}|${venue || r.ref}`;
     const g = groups.get(key) ?? { venue, regs: [] };
     g.regs.push(r);
     groups.set(key, g);
   }
   const legs = [...groups.values()]
     .map((g) => {
-      const t = travelDays(g.regs.map((r) => ({ comp: r.competition, reg: r })));
+      const t = travelDays(g.regs.map((r) => r.entry));
       return { ...g, judge: g.regs[0].judge, notes: t.notes, days: t.days.filter((d) => d.day >= from && d.day <= to) };
     })
     .filter((g) => g.days.length);
@@ -85,7 +97,7 @@ export async function GET(req: Request) {
     const est = d?.km == null && address && l.venue ? estimateKm(address, l.venue) : null;
     if (est?.note) notes.push(est.note);
     const elsewhere = legs.some((o) => o !== l && o.judge.id === l.judge.id && o.days.some((x) => l.days.some((y) => y.day === x.day)));
-    if (elsewhere) notes.push('באותו יום גם תחרות בבריכה אחרת: כדאי לבדוק את הנסיעות');
+    if (elsewhere) notes.push('באותו יום גם תחרות או קורס במקום אחר: כדאי לבדוק את הנסיעות');
     return {
       name: fullName(l.judge),
       email: l.judge.email,

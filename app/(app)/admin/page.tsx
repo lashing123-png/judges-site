@@ -9,13 +9,15 @@ import { approveUser, createUser, rejectUser } from '@/actions/admin';
 import { hasHeadProfile } from '@/lib/constants';
 import { fullName, sortByName } from '@/lib/utils';
 import { showMail } from '@/lib/email';
+import Link from 'next/link';
 
 export default async function AdminUsers() {
   const me = await requireAdminPage();
-  const [users, historyRows, historyLinked] = await Promise.all([
+  const [users, historyRows, historyLinked, meetings] = await Promise.all([
     prisma.user.findMany().then(sortByName),
     prisma.judgingHistory.count(),
     prisma.judgingHistory.count({ where: { judgeId: { not: null } } }),
+    prisma.courseMeeting.count({ where: { approvedAt: null } }),
   ]);
   const historyCounts = { rows: historyRows, linked: historyLinked };
   const pending = users.filter((u) => u.status === 'PENDING');
@@ -23,6 +25,7 @@ export default async function AdminUsers() {
 
   return (
     <div className="stack">
+      {meetings > 0 && <div className="notice info"><span>{meetings === 1 ? 'מפגש קורס אחד ממתין' : `${meetings} מפגשי קורסים ממתינים`} לאישור. <Link href="/courses">לאישור ›</Link></span></div>}
       <div className="card">
         <h3 className="jud-heading h3" style={{ marginBottom: 10 }}>יצירת חשבון ע״י מנהל/ת</h3>
         <p className="small muted" style={{ marginBottom: 12 }}>נוצר חשבון פעיל עם סיסמה זמנית שמוצגת פעם אחת. יש להעביר אותה לשופט/ת, והוא/היא יכול/ה להחליף אותה בעמוד הכרטיס. בלי מייל נוצר כרטיס לשיבוץ ולהיסטוריה בלבד, בלי אפשרות להתחבר.</p>

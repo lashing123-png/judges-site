@@ -23,10 +23,11 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
   const legacyRoles = targetRoles.filter((r) => !isCardRole(r));
 
   // שיבוצים באתר + היסטוריית שיפוט מיובאת (מלפני האתר)
-  const [assigns, history, photo] = await Promise.all([
+  const [assigns, history, photo, taught] = await Promise.all([
     prisma.assignment.findMany({ where: { judgeId: target.id }, include: { competition: true } }),
     prisma.judgingHistory.findMany({ where: { judgeId: target.id } }),
     prisma.userPhoto.findUnique({ where: { userId: target.id }, select: { userId: true, updatedAt: true } }),
+    prisma.courseMeeting.findMany({ where: { judgeId: target.id }, include: { course: true }, orderBy: { date: 'desc' } }),
   ]);
   const rows = [
     ...assigns.map((a) => ({
@@ -127,6 +128,12 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
               </div>
               {admin && <p className="small muted" style={{ marginTop: 6 }}>מוצג לשופט/ת הראשי/ת ליד השם, וממליץ על עמדת החניכה המתאימה במפה. לא נותן הסמכה לתפקיד ולא הרשאות.</p>}
             </div>
+            <div style={{ marginBottom: 14 }}>
+              <label className="opt" style={{ width: 'fit-content' }}>
+                <input type="checkbox" name="isInstructor" defaultChecked={target.isInstructor} disabled={!admin} /> מעביר/ה קורסי שופטים
+              </label>
+              {admin && <p className="small muted" style={{ marginTop: 6 }}>פותח את הלשונית &quot;קורסי שופטים&quot;, לרישום המפגשים לצורך החזר נסיעות.</p>}
+            </div>
             <div style={{ marginBottom: 14 }}><label className="lbl">השתתפות בקורסים וסמינרים</label><textarea className="jud-input" rows={2} name="courses" defaultValue={target.courses} disabled={!admin} /></div>
             <InternationalCompsField initial={parseInternationalComps(target.internationalComps)} disabled={!admin} />
           </div>
@@ -179,6 +186,27 @@ export default async function ProfileView({ target, viewer, basePath, sp }: { ta
           </div>
         )}
       </div>
+
+      {taught.length > 0 && (
+        <div className="card">
+          <h3 className="jud-heading h3" style={{ marginBottom: 12 }}>קורסים {own ? 'שהעברתי' : 'שהעביר/ה'}</h3>
+          <div className="tblwrap">
+            <table className="jud-table cards">
+              <thead><tr><th>קורס</th><th>תאריך</th><th>מיקום</th><th>סטטוס</th></tr></thead>
+              <tbody>
+                {taught.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.course.name}</td>
+                    <td><DateText date={m.date} /></td>
+                    <td>{m.online ? 'בזום' : m.course.location}</td>
+                    <td><span className={`jud-chip ${m.approvedAt ? 'chip-ok' : 'chip-accent'}`}>{m.approvedAt ? 'מאושר' : 'ממתין לאישור'}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {own && (
         <div className="card">

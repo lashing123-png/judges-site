@@ -53,6 +53,7 @@ export async function updateProfile(_prev: ActionResult, fd: FormData): Promise<
         lastName: ln,
         // רק ערכים מתוך הרשימה הקבועה נשמרים; כל ערך אחר נזרק.
         roleExperience: serializeExperienceRoles(fd.getAll('roleExperience').map(String)),
+        isInstructor: fd.get('isInstructor') === 'on',
         courses: str(fd, 'courses'),
         internationalComps: serializeInternationalComps(intl),
       });

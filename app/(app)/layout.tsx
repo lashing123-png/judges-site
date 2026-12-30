@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { requireUser, managedCompetitionIds, managesAll } from '@/lib/authz';
 import { fullName } from '@/lib/utils';
+import { canTeach } from '@/lib/courses';
 import Nav from '@/components/Nav';
 import { NO_PHOTO_LOGO } from '@/lib/photo';
 
@@ -13,6 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     { href: '/competitions', label: 'תחרויות' },
     { href: '/rules', label: 'חוקה ודפי עזר' },
   ];
+  if (canTeach(user)) items.push({ href: '/courses', label: 'קורסי שופטים' });
   const head = managesAll(user) || managed.length > 0;
   if (head) items.push({ href: '/head', label: 'שופטים ראשיים' });
   if (head) items.push({ href: '/reports', label: 'דו״חות' });

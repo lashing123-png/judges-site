@@ -22,6 +22,7 @@ model User {
   lastName           String
   status             UserStatus @default(PENDING)
   isAdmin            Boolean    @default(false)
+  isInstructor       Boolean    @default(false) // מעביר/ה קורסי שופטים (רק אדמין מסמן/ת)
   club               String     @default("")
   phone              String     @default("")
   address            String     @default("") // כתובת מגורים
@@ -39,6 +40,36 @@ model User {
   history       JudgingHistory[]
   photo         UserPhoto?
   signatures    ReportSignature[]
+  taught        CourseMeeting[]
+}
+
+// קורס שופטים, לצורך החזרי נסיעות למי שמעביר/ה אותו
+model Course {
+  id        String   @id @default(cuid())
+  name      String
+  location  String   @default("") // כתובת, לחישוב המרחק
+  createdAt DateTime @default(now())
+
+  meetings CourseMeeting[]
+}
+
+// יום שבו שופט/ת העביר/ה קורס
+model CourseMeeting {
+  id           String    @id @default(cuid())
+  courseId     String
+  judgeId      String
+  date         DateTime
+  online       Boolean   @default(false) // בזום: בלי החזר
+  lodging      Boolean   @default(false) // לינה בלילה שאחרי המפגש
+  approvedAt   DateTime? // ריק = ממתין לאישור אדמין
+  approvedById String?
+  createdAt    DateTime  @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  judge  User   @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, judgeId, date])
+  @@index([judgeId])
 }
 
 // תמונת שופט/ת, בטבלה נפרדת כדי שלא תיטען בכל שליפה של משתמש/ת

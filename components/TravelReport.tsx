@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { sendTravelReport } from '@/actions/travel';
 import JudgeSelect from './JudgeSelect';
 
-type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[]; lodged: number };
+type Comp = { id: string; name: string; location: string; days: string[]; judgeIds: string[]; lodged: number; course?: boolean };
 type Judge = { id: string; name: string; email: string; wa: string; extra?: string };
 
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
@@ -24,6 +24,12 @@ function download(file: File) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+const countLabel = (list: Comp[]) => {
+  const k = list.filter((c) => c.course).length;
+  const n = list.length - k;
+  return [n && (n === 1 ? 'תחרות אחת' : `${n} תחרויות`), k && (k === 1 ? 'קורס אחד' : `${k} קורסים`)].filter(Boolean).join(', ');
+};
 
 // דוח החזרי נסיעה: בחירת טווח בלוח שנה, התחרויות שבטווח, וכתובת לכל בריכה
 export default function TravelReport({ comps, judges, today, focus, canMail }: { comps: Comp[]; judges: Judge[]; today: string; focus?: string; canMail: boolean }) {
@@ -113,7 +119,7 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
             {busy ? 'מכין את הקובץ...' : judge ? `הכנת הדוח של ${judge.name}` : 'יצירת דוח החזרי נסיעה (Excel)'}
           </button>
           <span className="small muted" role="status">
-            {!from ? 'קודם בוחרים תאריכים בלוח השנה' : !chosen.length ? 'אין תחרות שנבחרה בתאריכים האלה' : `${from === end ? show(from) : `${show(from)} עד ${show(end)}`} · ${chosen.length === 1 ? 'תחרות אחת' : `${chosen.length} תחרויות`} · ${judge ? judge.name : 'כל השופטים'}`}
+            {!from ? 'קודם בוחרים תאריכים בלוח השנה' : !chosen.length ? 'לא נבחרו תחרות או קורס בתאריכים האלה' : `${from === end ? show(from) : `${show(from)} עד ${show(end)}`} · ${countLabel(chosen)} · ${judge ? judge.name : 'כל השופטים'}`}
           </span>
         </div>
         <div role="status">
@@ -171,7 +177,7 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
                   className={`cal-d ${on ? 'on' : ''} ${edge ? 'edge' : ''} ${d === today ? 'today' : ''}`}
                   style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                   aria-pressed={on}
-                  aria-label={show(d) + (names ? `, ${names.length === 1 ? 'תחרות אחת' : `${names.length} תחרויות`}` : '')}
+                  aria-label={show(d) + (names ? `, ${names.join(', ')}` : '')}
                   title={names?.join('\n')}
                   onClick={() => pick(d)}
                 >
@@ -185,14 +191,14 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
             <button type="button" className="jud-btn-ghost sm" onClick={() => range(`${month}-01`, `${month}-${lastOf(month)}`)}>כל החודש</button>
             {from && <button type="button" className="jud-btn-ghost sm" onClick={() => range('', '')}>ניקוי</button>}
           </div>
-          <p className="small muted" style={{ marginTop: 8 }}>לחצו על יום ההתחלה ואז על יום הסיום. נקודה = יש תחרות באותו יום.</p>
+          <p className="small muted" style={{ marginTop: 8 }}>לחצו על יום ההתחלה ואז על יום הסיום. נקודה = יש תחרות או קורס באותו יום.</p>
         </div>
 
         <div>
           <div className="lbl" role="status">
             {!from ? 'עוד לא נבחרו תאריכים' : from === end ? `התאריך שנבחר: ${show(from)}` : `הטווח שנבחר: ${show(from)} עד ${show(end)}`}
           </div>
-          {from && inRange.length === 0 && <div className="small muted">אין תחרויות בתאריכים האלה.</div>}
+          {from && inRange.length === 0 && <div className="small muted">אין תחרויות או קורסים בתאריכים האלה.</div>}
           {inRange.length > 0 && (
             <>
               <p className="small muted" style={{ marginBottom: 8 }}>המרחק מחושב עד הכתובת שכתובה כאן. כדאי להשלים רחוב ועיר, במיוחד כשיש רק שם בריכה.</p>
@@ -214,7 +220,7 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
                       />
                       <span>{c.name} <span className="small muted jud-mono" style={{ fontWeight: 400 }}>{show(c.days[0])}{c.days.length > 1 ? ` עד ${show(c.days[c.days.length - 1])}` : ''}</span></span>
                     </label>
-                    {c.days.length > 1 && c.judgeIds.length > 0 && (
+                    {!c.course && c.days.length > 1 && c.judgeIds.length > 0 && (
                       <div className="small">
                         {c.lodged ? `סומנה לינה: ${c.lodged} מתוך ${c.judgeIds.length}` : <strong>לא סומנה לינה לאף שופט/ת</strong>} · <a href={`/head/${c.id}?lodging=1#lodging`} target="_blank" rel="noopener">סימון לינות</a>
                       </div>
@@ -226,8 +232,8 @@ export default function TravelReport({ comps, judges, today, focus, canMail }: {
                         name={`venue_${c.id}`}
                         value={venues[c.id] ?? c.location}
                         onChange={(e) => setVenues({ ...venues, [c.id]: e.target.value })}
-                        placeholder="כתובת הבריכה: שם, רחוב ומספר, עיר"
-                        aria-label={`כתובת הבריכה של ${c.name}`}
+                        placeholder="כתובת: שם המקום, רחוב ומספר, עיר"
+                        aria-label={`הכתובת של ${c.name}`}
                       />
                     )}
                   </div>
